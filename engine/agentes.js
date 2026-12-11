@@ -19,7 +19,10 @@ const ESCRITA = ['engine/dailyui/dias', 'engine/noticias/pautas', 'workspace/avu
 const TRAVA_TXT = 'não pode publicar nem ler o cofre; o código que escreve roda numa caixa sem rede.'
 
 // ---------------------------------------------------------------- achar e rodar a linha de comando de cada agente
-const PASTAS = () => (process.env.PATH || '').split(path.delimiter).concat([
+// ferramentas que vieram DENTRO do instalador (app/desktop/ferramentas.js) e as IAs que o Vynco instalou com o npm dele
+const PACOTE = path.join(ROOT, 'ferramentas')
+const NPM_VYNCO = () => C.ws('.ferramentas', 'npm-global')
+const PASTAS = () => [path.join(PACOTE, 'opencode'), NPM_VYNCO()].concat((process.env.PATH || '').split(path.delimiter)).concat([
   path.join(HOME, '.local', 'bin'),
   process.env.APPDATA && path.join(process.env.APPDATA, 'npm'),
   process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'GitHubCopilotCLI'),
@@ -27,7 +30,11 @@ const PASTAS = () => (process.env.PATH || '').split(path.delimiter).concat([
   path.join(HOME, '.local', 'share', 'agy', 'bin'),
   process.env.ProgramFiles && path.join(process.env.ProgramFiles, 'nodejs'),
 ].filter(Boolean))
+// o OpenCode Desktop (v2) traz a própria linha de comando; ela vem antes da do npm, que é antiga e não lê o banco do Desktop
+const OPENCODE_DESKTOP = () => process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs', 'ai.opencode.desktop', 'resources', IS_WIN ? 'opencode-cli.exe' : 'opencode-cli')
 function achar(nome) {
+  // o OpenCode do pacote vem primeiro (PASTAS); se não houver, o do OpenCode Desktop, antes do npm antigo
+  if (nome === 'opencode') { for (const d of [path.join(PACOTE, 'opencode', IS_WIN ? 'opencode.exe' : 'opencode'), OPENCODE_DESKTOP()]) try { if (d && fs.statSync(d).isFile()) return d } catch {} }
   for (const d of PASTAS()) for (const n of IS_WIN ? [nome + '.exe', nome + '.cmd'] : [nome]) { const p = path.join(d, n); try { if (fs.statSync(p).isFile()) return p } catch {} }
   return null
 }
@@ -163,8 +170,16 @@ const AGENTES = {
   },
   opencode: {
     nome: 'OpenCode', via: 'OpenCode', bin: 'opencode', cor: '#9BA7BF', beta: true,
-    instalar: npm('opencode-ai'), login: ['auth', 'login'], loginConsole: ['auth', 'login'],
-    async conta() { const a = lerJSON(path.join(HOME, '.local', 'share', 'opencode', 'auth.json'), {}); const k = Object.keys(a || {}); return k.length ? { ok: true, conta: k.join(', ') } : { ok: false } },
+    instalar: { tipo: 'pacote', rotulo: 'já vem no instalador do Vynco' }, login: ['auth', 'login'], loginConsole: ['auth', 'login'],
+    // v2: "auth list" diz as contas ligadas; sem conta, os modelos grátis do OpenCode Zen já funcionam ("models" lista opencode/...)
+    async conta(bin) {
+      const a = lerJSON(path.join(HOME, '.local', 'share', 'opencode', 'auth.json'), {}), k = Object.keys(a || {}); if (k.length) return { ok: true, conta: k.join(', ') }
+      const l = await rodar(bin, ['auth', 'list'], { timeout: 30000 }).catch(() => ({ code: 1, out: '' }))
+      const linhas = String(l.out || '').replace(/\x1b\[[0-9;]*m/g, '').split('\n').map(x => x.trim()).filter(Boolean)
+      if (l.code === 0 && linhas.length && !/no authenticated/i.test(linhas.join(' '))) return { ok: true, conta: linhas.slice(0, 3).join(', ').slice(0, 80) }
+      const m = await rodar(bin, ['models'], { timeout: 60000 }).catch(() => ({ code: 1, out: '' }))
+      return /^opencode\//m.test(String(m.out || '')) ? { ok: true, conta: 'modelos grátis do OpenCode Zen' } : { ok: false }
+    },
     instrucoes: 'AGENTS.md', skills: ['.opencode/skills'],
     prompts: n => ({ arq: path.join(ROOT, '.opencode', 'command', n + '.md'), fmt: 'md' }),
     plugins(d) { fundir(path.join(ROOT, 'opencode.json'), { mcp: { desigma: { type: 'local', command: [d.mcpExe, '--workspace', d.workspace], enabled: true } } }) },
@@ -235,10 +250,22 @@ function cancelar(id) { const j = JOBS[id]; if (j) { try { j.proc && j.proc.kill
 async function instalar(a, job) {
   const i = a.instalar
   let r
+  // o OpenCode vem dentro do instalador (o do npm é a versão antiga e briga com o banco do OpenCode Desktop)
+  if (i.tipo === 'pacote') throw new Error(`O ${a.via} vem no instalador do Vynco e não foi encontrado. Reinstale o Vynco para trazer de volta.`)
   if (i.tipo === 'npm') {
-    const npmBin = achar('npm')
-    if (!npmBin) throw new Error(`Para instalar o ${a.via} o Vynco precisa do Node.js (nodejs.org). Instale e tente de novo.`)
-    r = await rodar(npmBin, ['i', '-g', i.pkg], { timeout: 600000 })
+    // o npm que veio no pacote, rodando com o Node do próprio Vynco: quem não tem o Node.js não precisa instalar nada
+    const cli = path.join(PACOTE, 'npm', 'package', 'bin', 'npm-cli.js')
+    if (fs.existsSync(cli)) {
+      const pre = NPM_VYNCO(); fs.mkdirSync(pre, { recursive: true })
+      // os atalhos .cmd do npm procuram node.exe na própria pasta: deixa uma cópia do Node do Vynco ali (uma vez)
+      const nodeAli = path.join(pre, IS_WIN ? 'node.exe' : 'node')
+      if (!fs.existsSync(nodeAli) || fs.statSync(nodeAli).size !== fs.statSync(process.execPath).size) { try { fs.rmSync(nodeAli, { force: true }); fs.linkSync(process.execPath, nodeAli) } catch { fs.copyFileSync(process.execPath, nodeAli) } }
+      r = await rodar(process.execPath, [cli, 'i', '-g', '--prefix', pre, '--no-fund', '--no-audit', i.pkg], { timeout: 600000 })
+    } else {
+      const npmBin = achar('npm')
+      if (!npmBin) throw new Error(`Para instalar o ${a.via} o Vynco precisa do npm, que vem no instalador do Vynco. Reinstale o Vynco e tente de novo.`)
+      r = await rodar(npmBin, ['i', '-g', i.pkg], { timeout: 600000 })
+    }
   } else if (i.tipo === 'ps') r = await rodar('powershell.exe', ['-NoProfile', '-Command', i.cmd], { timeout: 600000 })
   else r = await rodar('sh', ['-c', i.cmd], { timeout: 600000 })
   job.log = (r.out + r.err).slice(-2000)
@@ -333,25 +360,31 @@ const ESCOLHA = {
   antigravity: { modelo: m => ['--model', m], esforco: e => ['--effort', e], lista: true },
   // Codex: o esforço vai como configuração (model_reasoning_effort) e só tem até "high"
   codex: { modelo: m => ['-m', m], esforco: e => ['-c', `model_reasoning_effort=${e === 'low' ? 'low' : e === 'medium' ? 'medium' : 'high'}`], depois: 1, livre: true },
+  // OpenCode: "opencode models" lista provedor/modelo (os grátis do OpenCode Zen mudam toda semana: nada de lista fixa). Sem esforço.
+  opencode: { modelo: m => ['-m', m], depois: 1, lista: true, semEsforco: true },
 }
-let MODELOS_AGY = null
+const MODELOS_VIVOS = {}   // lista lida da própria IA (1 hora de cache)
 async function modelosDe(id) {
   const e = ESCOLHA[id]; if (!e) return []
   if (e.modelos) return e.modelos.map(([v, n, d]) => ({ v, n, d }))
   if (!e.lista) return []
-  if (MODELOS_AGY && Date.now() - MODELOS_AGY.t < 36e5) return MODELOS_AGY.l
+  const c = MODELOS_VIVOS[id]; if (c && Date.now() - c.t < 36e5) return c.l
   const bin = achar(AGENTES[id].bin); if (!bin) return []
   const r = await rodar(bin, ['models'], { timeout: 30000 }).catch(() => ({ code: 1, out: '' }))
-  const l = r.out.split('\n').map(x => x.trim().split('\t')).filter(x => x.length >= 2 && SEGURO.test(x[0])).map(([v, n]) => ({ v, n: n.trim() }))
-  if (l.length) MODELOS_AGY = { t: Date.now(), l }
+  const l = id === 'opencode'
+    ? r.out.split('\n').map(x => x.trim()).filter(x => /^[\w.\-]+\/[\w.\-:/]+$/.test(x) && SEGURO.test(x)).slice(0, 200).map(v => ({ v, n: v, d: /free|gratis/i.test(v) ? 'grátis, pode sair do ar' : '' }))
+    : r.out.split('\n').map(x => x.trim().split('\t')).filter(x => x.length >= 2 && SEGURO.test(x[0])).map(([v, n]) => ({ v, n: n.trim() }))
+  if (l.length) MODELOS_VIVOS[id] = { t: Date.now(), l }
   return l
 }
 function escolhaDe(id, tipo, forcar) {
   const e = ESCOLHA[id], c = forcar || ((C.load().ia || {})[id] || {})[tipo] || {}
   if (!e) return []
   const x = []
-  if (c.modelo && SEGURO.test(c.modelo)) x.push(...e.modelo(c.modelo))
-  if (c.esforco && ESFORCOS.includes(c.esforco)) x.push(...e.esforco(c.esforco))
+  // o modelo escolhido sumiu da lista (comum nos grátis)? volta para o padrão da IA em vez de falhar
+  const viva = e.lista && MODELOS_VIVOS[id]?.l, sumiu = viva && c.modelo && !viva.some(m => m.v === c.modelo)
+  if (c.modelo && SEGURO.test(c.modelo) && !sumiu) x.push(...e.modelo(c.modelo))
+  if (c.esforco && e.esforco && ESFORCOS.includes(c.esforco)) x.push(...e.esforco(c.esforco))
   return x
 }
 function comEscolha(id, tipo, args, forcar) { const x = escolhaDe(id, tipo, forcar); if (!x.length) return args; const d = ESCOLHA[id].depois || 0; return [...args.slice(0, d), ...x, ...args.slice(d)] }
@@ -363,6 +396,14 @@ function salvarEscolha(id, tipo, { modelo = '', esforco = '' } = {}) {
   if (esforco && !ESFORCOS.includes(esforco)) throw new Error('esforço desconhecido')
   C.save({ ia: { [id]: { [tipo]: { modelo, esforco } } } })
   return { ok: true }
+}
+// "Testar agora": um pedido curto, com o modelo escolhido, para ver se a IA responde e quanto demora
+async function testar(id) {
+  const a = AGENTES[id]; if (!a || !a.teste) throw new Error('IA desconhecida.')
+  const bin = achar(a.bin); if (!bin) return { ok: false, msg: `O ${a.via} não está instalado.` }
+  const t0 = Date.now(), r = await rodar(bin, ESCOLHA[id] ? comEscolha(id, 'criar', a.teste) : a.teste, { timeout: 120000 }).catch(e => ({ code: 1, out: '', err: e.message }))
+  const ms = Date.now() - t0, ok = r.code === 0 && /\bok\b/i.test(r.out)
+  return { ok, ms, msg: ok ? 'Respondeu.' : String((r.err || r.out || 'sem resposta').trim().split('\n').pop()).slice(0, 200) }
 }
 const escolhaPub = id => ({ criar: ((C.load().ia || {})[id] || {}).criar || {}, ler: ((C.load().ia || {})[id] || {}).ler || {} })
 
@@ -457,4 +498,4 @@ function executar(id, arq) {
   return p
 }
 
-module.exports = { BARATO, nomeBarato, lerUso, executar, ESCOLHA, ESFORCOS, modelosDe, salvarEscolha, escolhaPub, AGENTES, ROTINAS, lista, status, login, job, cancelar, enviarCodigo, sincronizar, estadoSync, cancelarSync, rotina, agendamento, achar, abrirUrl, perguntar }
+module.exports = { testar, BARATO, nomeBarato, lerUso, executar, ESCOLHA, ESFORCOS, modelosDe, salvarEscolha, escolhaPub, AGENTES, ROTINAS, lista, status, login, job, cancelar, enviarCodigo, sincronizar, estadoSync, cancelarSync, rotina, agendamento, achar, abrirUrl, perguntar }

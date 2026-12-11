@@ -17,7 +17,7 @@
     <span class="wordmark" id="wordmark"><svg viewBox="115 121 260 260" aria-hidden="true"><path fill="currentColor" d="M127 144 L224 144 L236 163 L237 167 L168 167 L167 169 L258 325 L245 347 Z"/><path fill="currentColor" d="M362 144 L335 145 L274 252 L269 247 L255 220 L300 144 L274 144 L245 193 L212 193 L273 297 L278 292 Z"/></svg>Vynco<span class="selo-beta" title="Versão de teste: pode ter erros e mudar sem aviso">beta</span></span>
     <button class="ativ" id="ativ" type="button" hidden aria-live="polite"><span class="spin" aria-hidden="true"></span><span data-ativ-t>A sua IA está trabalhando</span></button>
   </div>
-  <div class="pill-zone" aria-live="polite"><div class="pill" id="pill" hidden><span class="dot"></span><span><b id="pill-t"></b><small id="pill-s"></small></span></div></div>
+  <div class="pill-zone" aria-live="polite"><div class="pill" id="pill" hidden><span class="dot"></span><span><b id="pill-t"></b><small id="pill-s"></small></span><button class="link pill-a" id="pill-a" type="button" hidden></button></div></div>
   <div class="bar-r">
     <div class="conta" id="conta">
       <button class="conns" id="conns" hidden aria-label="Sua conta: perfil, conexões e ajustes" aria-haspopup="menu" aria-expanded="false"></button>
@@ -98,7 +98,7 @@
     <h1 data-in data-vc-t>Prazer! Em que área você trabalha?</h1>
     <p class="sub" data-in data-vc-s></p>
     <div class="vc-corpo" data-in data-vc-corpo aria-live="polite"></div>
-    <div class="cta vc-cta" data-in><button class="btn ghost lg" type="button" data-vc-voltar hidden>Voltar</button><button class="btn accent lg" type="button" data-vc-ok>Continuar</button><span class="hint"><kbd class="sm">Enter</kbd></span></div>
+    <div class="cta vc-cta" data-in><button class="btn ghost lg" type="button" data-vc-voltar hidden>Voltar</button><button class="btn accent lg" type="button" data-vc-ok>Continuar</button><button class="link soft" type="button" data-vc-depois title="Vai direto para o resumo. Dá para completar o perfil depois em Estratégia.">Completar depois</button><span class="hint"><kbd class="sm">Enter</kbd></span></div>
     <div class="cta small" data-in><button class="link soft" data-next>Pular a apresentação</button></div>
   </section>
 
@@ -144,6 +144,7 @@
     <div class="view-head ini-head" data-in>
       <div><h1 data-ini-t>Olá.</h1><p class="sub" data-ini-s>Carregando…</p></div>
     </div>
+    <div class="ini-cta-z" data-ini-cta></div>
     <section class="ped glass" data-in data-ini-pedir aria-label="Peça à sua IA"></section>
     <section class="ini-hero glass" data-in data-ini-hero hidden></section>
     <div class="ini-resumo" data-in data-ini-resumo></div>
@@ -234,6 +235,22 @@
     </div>
     <section class="glass ed-box pf-resumo" data-in data-pf-resumo></section>
     <section class="glass ed-box pf-ritmo" data-in data-pf-ritmo></section>
+    <section class="glass ed-box pf-conv" data-in data-pf-conv></section>
+    <section class="glass ed-box pf-tom" data-in>
+      <header class="ed-box-h"><h3>Seu tom e referências <small class="opt">a IA escreve mais parecido com você</small></h3></header>
+      <div class="pf-tom-g">
+        <div><b>Seus posts antigos</b> <button class="ajuda" type="button" data-ajuda="No LinkedIn: Eu → Configurações → Privacidade de dados → Obter uma cópia dos seus dados → marque Publicações. O LinkedIn manda um .zip por e-mail; abra e escolha o arquivo Shares.csv aqui. Nada sai do seu PC." aria-label="Como pegar o Shares.csv?">?</button>
+          <p class="fine">Importe o Shares.csv da cópia dos seus dados. Os 3 mais recentes viram exemplo do seu tom para a IA.</p>
+          <label class="btn sm"><input type="file" accept=".csv,text/csv" data-pf-imp hidden>Importar Shares.csv</label>
+          <ul class="pf-tom-l" data-pf-ex></ul></div>
+        <div><b>Posts que você gostou</b>
+          <p class="fine">Cole posts de outras pessoas. A IA usa só a estrutura (gancho, ritmo, fecho), nunca as frases.</p>
+          <textarea data-pf-ref rows="3" maxlength="1500" placeholder="Cole o post aqui"></textarea>
+          <input data-pf-ref-nota maxlength="200" placeholder="O que você gostou nele? (opcional)">
+          <button class="btn sm" type="button" data-pf-ref-add>Adicionar</button>
+          <ul class="pf-tom-l" data-pf-refs-l></ul></div>
+      </div>
+    </section>
     <div class="pf-grid" data-in>
       <div class="ed-col">
         <section class="glass ed-box">
@@ -304,14 +321,14 @@
 
     <!-- Vagas: o que combina com você agora -->
     <div class="rd-pag" data-rd-pag="vagas" hidden>
-      <section class="glass ed-box rd-prefs" data-in>
-        <header class="ed-box-h"><h3>O que você procura</h3></header>
-        <div class="fields two">
+      <section class="glass ed-box rd-prefs compacta" data-in aria-label="O que você procura">
+        <div class="vg-filtros">
           <label><span>Onde <small>cidade, país ou "remoto"</small></span><input data-rd="local" maxlength="80" placeholder="Ex.: São Paulo, Brasil"></label>
           <div class="es-linha"><span>Modalidade</span><div class="chips" data-rd-chips="modalidade"></div></div>
-          <div class="es-linha full"><span>Nível</span><div class="chips" data-rd-chips="senioridade"></div></div>
+          <div class="es-linha"><span>Nível</span><div class="chips" data-rd-chips="senioridade"></div></div>
+          <div class="es-linha"><span>Publicada</span><div class="chips" data-vg-pub><button type="button" data-v="0">Qualquer data</button><button type="button" data-v="3">3 dias</button><button type="button" data-v="7">1 semana</button><button type="button" data-v="30">1 mês</button></div></div>
         </div>
-        <div class="ed-acoes"><button class="btn accent" data-rd-ir="vagas">Buscar vagas</button><span class="fine">A sua IA procura vagas públicas recentes e confere cada link antes de mostrar.</span></div>
+        <div class="ed-acoes"><button class="btn accent" data-rd-ir="vagas">Buscar vagas</button><span class="fine">Os filtros já valem para a lista. "Buscar vagas" traz vagas novas com eles.</span></div>
       </section>
       <nav class="rd-tabs" role="tablist" aria-label="Partes de Vagas" data-rd-tabs="vagas"><button type="button" role="tab" data-rd-tab="vagas">Vagas para você<span class="n" data-tn="vagas"></span></button><button type="button" role="tab" data-rd-tab="buscas">Buscas prontas</button><button type="button" role="tab" data-rd-tab="candidaturas">Candidaturas que você mandou<span class="n" data-tn="candidaturas"></span></button></nav>
       <div class="vg-barra" data-in data-rd-sec="vagas"><header class="rd-h"><h2><svg class="icr" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="12" height="9" rx="1.8"/><path d="M5.8 5V3.8a.9.9 0 0 1 .9-.9h2.6a.9.9 0 0 1 .9.9V5M2 9h12"/></svg>Vagas para você</h2><span class="tag" data-rd-nv></span></header><p class="fine vg-auto" data-vg-auto></p><div class="filters chips" data-vg-filtro></div></div>
@@ -327,7 +344,6 @@
     <div class="view-head" data-in>
       <div><h1>Criar.</h1><p class="sub" data-rot-sub>Escolha um modelo e a sua IA cria a peça a partir do seu perfil. Nada vai ao ar sem você aprovar.</p></div>
     </div>
-    <section class="glass ed-box auto" data-in data-auto></section>
     <div class="cr-rapido" data-in>
       <button class="cr-acao glass" data-novo-post><span class="cr-ic"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13h2.5L13 5.5 10.5 3 3 10.5zM9.5 4l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span><span><b>Escrever você mesmo</b><small>texto, imagens, vídeo, PDF ou link. Para gerar imagens com IA, use Mídias.</small></span></button>
     </div>
@@ -335,19 +351,22 @@
     <div class="cr-rec" data-in data-rot-rec></div>
     <div class="cr-head" data-in><h2>Outros modelos</h2><div class="filters chips" data-rot-filtro><button data-v="todos" class="on">Todos</button><button data-v="carrossel">Carrosséis</button><button data-v="texto">Texto</button></div></div>
     <div class="rot-grid" data-in data-rotinas></div>
+    <section class="glass ed-box auto" data-in data-auto></section>
   </section>
 
   <section class="scene view" data-scene="calendario" hidden>
     <div class="view-head" data-in>
       <div><h1 data-cal-titulo>Agenda.</h1><p class="sub" data-cal-sub>O que já foi ao ar, o que está agendado e o que as suas rotinas vão criar.</p></div>
       <div class="head-a cal-nav">
+        <div class="chips cal-visoes" data-cal-visao role="group" aria-label="Visão"><button type="button" data-v="semana">Semana</button><button type="button" data-v="mes">Mês</button><button type="button" data-v="lista">Lista</button></div>
         <button class="btn sm icon" data-cal="ant" aria-label="Mês anterior"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button class="btn sm" data-cal="hoje">Hoje</button>
         <button class="btn sm icon" data-cal="prox" aria-label="Próximo mês"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
     </div>
-        <div class="cal-legenda" data-in><span class="cl pub">No ar</span><span class="cl ag">Agendado</span><span class="cl rot">Rotina vai criar</span><span class="fine">Arraste um post para um dia para agendar.</span></div>
+        <div class="cal-legenda" data-in><span class="cl pub">No ar</span><span class="cl ag">Agendado</span><span class="cl ag falta">Falta aprovar</span><span class="cl rot">A IA vai criar (14 dias)</span><label class="cal-rot-chave"><input type="checkbox" data-cal-rot checked> Mostrar rotinas</label><span class="fine">Arraste um post para um dia para agendar.</span></div>
     <nav class="subnav" data-in aria-label="Agenda" data-ag-abas><button type="button" data-ag="mes" aria-current="page">Calendário</button><button type="button" data-ag="noar">No ar<span class="nav-n soft" data-ag-n hidden></span></button></nav>
+    <div class="cal-filtros" data-in data-cal-filtros></div>
     <div class="cal-avisos" data-in data-cal-avisos></div>
     <section class="noar" data-in data-ag-noar hidden></section>
     <div class="cal-grid" data-in>
@@ -366,6 +385,16 @@
         <h3>Conexões</h3>
         <div class="conn-row" data-conn="linkedin"><span class="c-ic li"></span><span class="c-t"><b>LinkedIn</b><small data-conn-t></small></span><span class="c-a" data-conn-a></span></div>
         <div class="accs" data-li-contas hidden></div>
+        <div class="ia-cartoes-z"><p class="ia-cart-t"><b>Sua IA</b><small>Escolha qual cria (principal) e qual assume quando ela chega ao limite (reserva). Tudo daqui, sem voltar para a entrada.</small></p><div class="ia-cartoes" data-ia-cartoes></div>
+          <div class="ia-mod" data-ia-mod><p class="ia-cart-t"><b>Modelo e esforço</b><small>Um modo pronto vale para todas as IAs. Para ajustar uma só, abra "Modelo e esforço" no cartão dela. Menos esforço gasta menos da sua sessão.</small></p>
+            <div class="ia-modos" role="group" aria-label="Modos prontos">
+              <button type="button" data-ia-modo="economico"><b>Econômico</b><small>gasta pouco, bom para o dia a dia</small></button>
+              <button type="button" data-ia-modo="equilibrado"><b>Equilibrado</b><small>o melhor custo e qualidade</small></button>
+              <button type="button" data-ia-modo="caprichado"><b>Caprichado</b><small>mais qualidade, gasta mais</small></button>
+              <button type="button" data-ia-modo="padrao"><b>Padrão da conta</b><small>o Vynco não escolhe nada</small></button>
+            </div>
+            <p class="ia-dica" data-ia-dica hidden></p>
+            <div data-ia-lista></div></div></div>
         <div class="conn-row" data-conn="agente"><span class="c-ic" data-conn-ic></span><span class="c-t"><b data-conn-n>IA</b><small data-conn-t></small></span><span class="c-a" data-conn-a></span></div>
         <div class="conn-row" data-conn="reserva"><span class="c-ic" data-res-ic></span><span class="c-t"><b data-res-n>IA reserva <small class="opt">recomendado</small></b><small data-conn-t></small></span><span class="c-a" data-conn-a></span></div>
       </section>
@@ -374,23 +403,11 @@
         <div data-att-corpo><p class="set-sub">Procurando…</p></div>
         <label class="ed-switch att-sw"><input type="checkbox" data-att-avisar checked><span><b>Avisar quando sair uma versão nova</b><small>o Vynco procura sozinho ao abrir e a cada 6 horas</small></span></label>
       </section>
-      <section class="set glass ia-mod" data-ia-mod>
-        <h3>Modelo e esforço <small class="opt">quanto cada tarefa gasta</small></h3>
-        <p class="set-sub">Escolha o modelo e o esforço de cada IA. Menos esforço gasta menos da sua sessão; mais esforço pensa mais antes de responder. "Padrão" usa o que a sua conta já usa.</p>
-        <div class="ia-modos" role="group" aria-label="Modos prontos">
-          <button type="button" data-ia-modo="economico"><b>Econômico</b><small>gasta pouco, bom para o dia a dia</small></button>
-          <button type="button" data-ia-modo="equilibrado"><b>Equilibrado</b><small>o melhor custo e qualidade</small></button>
-          <button type="button" data-ia-modo="caprichado"><b>Caprichado</b><small>mais qualidade, gasta mais</small></button>
-          <button type="button" data-ia-modo="padrao"><b>Padrão da conta</b><small>o Vynco não escolhe nada</small></button>
-        </div>
-        <p class="ia-dica" data-ia-dica hidden></p>
-        <div data-ia-lista><p class="set-sub">Carregando…</p></div>
-      </section>
       <section class="set glass" data-img-ajustes>
         <h3>Imagens com IA</h3>
         <div class="conn-row"><span class="c-ic mg" data-img-ic><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="#000"/><path d="M27.6 11 24 19.97 20.4 11h-7.2L6 37h9l9-11.66L33 37h9l-7.2-26h-7.2Z" fill="#fff"/></svg></span><span class="c-t"><b>Magnific <small class="opt">gerar, melhorar e refinar imagens</small></b><small data-img-st></small></span><span class="c-a" data-img-a></span></div>
         <form class="fields two" data-form="img-chave" autocomplete="off">
-          <label class="full"><span>Chave da API do Magnific <small>fica só no cofre deste computador; a IA nunca vê</small></span><input name="chave" type="password" spellcheck="false" placeholder="cole a chave aqui"></label>
+          <label class="full"><span>Chave da API do Magnific <button class="ajuda" type="button" data-ajuda="É uma senha longa que o site do Magnific gera para o Vynco pedir imagens em seu nome. Ela fica guardada só neste computador." aria-label="O que é a chave da API?">?</button> <small>fica só no cofre deste computador; a IA nunca vê</small></span><input name="chave" type="password" spellcheck="false" placeholder="cole a chave aqui"></label>
           <div class="f-act"><a class="link" data-img-criar href="https://www.magnific.com/user/organization/api-keys" target="_blank" rel="noopener">Criar uma chave</a><button class="btn" type="submit">Conferir e salvar</button></div>
         </form>
         <form class="fields two" data-form="img-config" autocomplete="off">
@@ -401,6 +418,11 @@
         <p class="fine" data-img-nota>A API do Magnific cobra créditos à parte da assinatura do site: os planos "ilimitados" valem só no app web.</p>
       </section>
       <section class="set glass">
+        <h3>Ferramentas no seu PC <small class="opt">grátis e sem conta</small></h3>
+        <p class="set-sub">Boa parte das peças já sai sem IA nenhuma, desenhada por código com o seu design system. Para o resto, estas ferramentas já vêm dentro do Vynco e rodam no seu computador, sem custo e sem conta. Não precisa instalar nada.</p>
+        <div class="ferr" data-ferr></div>
+      </section>
+      <section class="set glass">
         <h3>Preferências</h3>
         <div class="prefs">
           <div class="pref"><span>Tema</span><div class="chips" data-pref="theme"><button data-v="auto">Automático</button><button data-v="light">Claro</button><button data-v="dark">Escuro</button></div></div>
@@ -408,6 +430,9 @@
           <div class="pref pref-standby" data-standby hidden><span>Abrir com o Windows<small>fica na bandeja, perto do relógio, e publica no horário mesmo que você esqueça de abrir</small></span><div class="chips"><button data-standby-v="1">Ligado</button><button data-standby-v="0">Desligado</button></div></div>
           <div class="pref"><span>Atalhos de teclado</span><button class="btn sm" type="button" data-atalhos>Ver atalhos <kbd>?</kbd></button></div>
           <div class="pref"><span>Aviso na tela</span><div class="chips" data-pref="toast"><button data-v="compacto">Compacto</button><button data-v="padrao">Padrão</button><button data-v="detalhado">Detalhado</button></div></div>
+          <div class="pref"><span>Aviso da primeira hora<small>aos 20 e aos 60 minutos depois de publicar, para responder os comentários</small></span><div class="chips" data-pref="primeiraHora"><button data-v="1">Ligado</button><button data-v="0">Desligado</button></div></div>
+          <div class="pref"><span>Efeitos de fundo<small>"Leves" tira as partículas, a aurora e o grão. Ajuda em PC mais simples.</small></span><div class="chips" data-pref="fx"><button data-v="completo">Completos</button><button data-v="leve">Leves</button></div></div>
+          <div class="pref"><span>Seus dados<small>perfil, posts, histórico, convites e candidaturas num arquivo. Sem senhas nem tokens.</small></span><button class="btn sm" type="button" data-exportar>Exportar meus dados</button></div>
         </div>
       </section>
       <details class="set glass avancado" data-avancado>
@@ -447,6 +472,14 @@
     <dt>Entrada</dt><dd><span><kbd>1</kbd> a <kbd>9</kbd> escolhem</span><span><kbd>Enter</kbd> continua</span></dd>
   </dl>
 </div></dialog>
+<dialog id="entrevista" aria-labelledby="ent-t"><form method="dialog" class="glass sheet ent" data-ent-form>
+  <h3 id="ent-t">Modo entrevista</h3>
+  <p class="set-sub">Responda do seu jeito, em poucas linhas. A sua IA transforma as respostas num post só com o que você contou: nada de números, nomes ou resultados inventados. Pode pular uma pergunta.</p>
+  <label class="ed-campo"><span>1. O que você fez ou aprendeu nesta semana que valeu a pena?</span><textarea data-ent="0" rows="3" maxlength="400"></textarea></label>
+  <label class="ed-campo"><span>2. Teve algum problema, erro ou surpresa? Como resolveu?</span><textarea data-ent="1" rows="3" maxlength="400"></textarea></label>
+  <label class="ed-campo"><span>3. O que alguém da sua área deveria saber sobre isso?</span><textarea data-ent="2" rows="3" maxlength="400"></textarea></label>
+  <div class="cta"><button class="btn" value="nao">Agora não</button><button class="btn accent" type="button" data-ent-ok>Transformar em post</button></div>
+</form></dialog>
 <dialog id="dlg"><form method="dialog" class="glass"><h3 id="dlg-t"></h3><p id="dlg-p"></p><div class="cta"><button class="btn" value="nao">Cancelar</button><button class="btn accent" value="sim" id="dlg-ok">Confirmar</button></div></form></dialog>
 
 <dialog id="proprio"><div class="glass sheet sheet-lg assist">
@@ -483,6 +516,7 @@
 </div></dialog>
 <script src="gif.js"></script>
 <script src="app.js"></script>
+<script src="demo.js"></script>
 <script src="conteudo.js"></script>
 <script src="rede.js"></script>
 <script src="inicio.js"></script>

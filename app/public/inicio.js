@@ -3,7 +3,7 @@
 // Carregado depois de app.js (index.html); usa as funções e o estado globais de lá.
 
 // ---------------------------------------------------------------- início: o que vai ao ar, o que espera você e o que a IA vai fazer
-let INI_ROT = [], INI_AUTO = false, INI_FREQ = ''
+let INI_ROT = [], INI_AUTO = false, INI_FREQ = '', INI_PF = null
 // ---------------------------------------------------------------- "Para interagir hoje" (Início): constância de comentar, sem automatizar nada no LinkedIn
 let INT = null, intT = null, INT_TODAS = false, INT_COPIOU = null
 // há quanto tempo (para os posts que acabaram de sair)
@@ -140,8 +140,8 @@ function desenharPedidos() {
       <button class="btn accent" type="submit"${PED.ia ? '' : ' disabled'}>Pedir</button>
     </form>
     <div class="pd-sob">
-      <div class="pd-ex">${PED_EX.map((t, i) => `<button type="button" class="chip-link" data-pd-ex="${i}" title="${esc(t)}">${esc(PED_ROT[i] || t)}</button>`).join('')}</div>
-      <p class="fine">${PED.ia ? `Quem entende: <b>${esc(PED.ia.barata)}</b> (só raciocínio, gasta pouco). Quem faz: <b>${esc(PED.ia.principal)}</b>, e o Magnific quando o pedido for imagem ou vídeo. Você confere o plano e o gasto antes; nada vai ao ar sem a sua aprovação.` : 'Conecte uma IA em Ajustes para fazer pedidos.'}</p>
+      <div class="pd-ex"><button type="button" class="chip-link" data-ent-abrir title="3 perguntas sobre a sua semana; as respostas viram um post">Modo entrevista</button>${PED_EX.map((t, i) => `<button type="button" class="chip-link" data-pd-ex="${i}" title="${esc(t)}">${esc(PED_ROT[i] || t)}</button>`).join('')}</div>
+      <p class="fine">${PED.ia ? `<span title="${esc(`Entende o pedido: ${PED.ia.barata}. Faz: ${PED.ia.principal}. Imagem e vídeo: Magnific.`)}">Você confere o plano e o gasto antes. Nada vai ao ar sem a sua aprovação.</span>` : 'Conecte uma IA em Ajustes para fazer pedidos.'}</p>
     </div>
     ${lista.length ? `<div class="pd-lista">${lista.map(cartaoPedido).join('')}</div>${ativos.length > 3 ? `<button class="link soft" type="button" data-pd-todos>${PED_TODOS ? 'Mostrar menos' : `Ver todos os pedidos (${ativos.length})`}</button>` : ''}` : ''}
     ${PED.repeticoes.length ? `<div class="pd-reps"><span class="cm-k">Repetições</span><ul>${PED.repeticoes.map(r => `<li class="${r.ativo ? '' : 'off'}" data-pd-rep="${esc(r.id)}"><div><b>${esc(r.resumo || r.texto)}</b><small>${esc(PED.formatos[r.formato] || r.formato)} · ${diasTxt(r.dias)}, cria às ${esc(r.hora)}${r.horaPublicar ? `, agenda para ${esc(r.horaPublicar)}` : ''}${r.pasta ? ` · ${esc(r.pasta)}` : ''} · ${r.feitos} ${r.feitos === 1 ? 'post feito' : 'posts feitos'}</small></div><button class="link" type="button" data-pd-rep-a="${r.ativo ? 'pausar' : 'retomar'}">${r.ativo ? 'Pausar' : 'Retomar'}</button><button class="link soft" type="button" data-pd-rep-a="apagar">Apagar</button></li>`).join('')}</ul></div>` : ''}`
@@ -188,7 +188,7 @@ document.addEventListener('change', e => {
 
 async function carregarInicio() {
   carregarInteracao(); carregarPedidos()
-  try { const [f, r, au, pf] = await Promise.all([api('/api/queue'), api('/api/runs').catch(() => ({ rotinas: [] })), api('/api/automatico').catch(() => null), api('/api/perfil').then(x => x.perfil).catch(() => null), ST ? null : status()]); INI_FREQ = pf?.frequencia || ''; FILA = f; INI_ROT = (r.rotinas || []).filter(x => x.agenda?.ativo); INI_AUTO = !!au?.ativo } catch (e) { return falha(e) }
+  try { const [f, r, au, pf] = await Promise.all([api('/api/queue'), api('/api/runs').catch(() => ({ rotinas: [] })), api('/api/automatico').catch(() => null), api('/api/perfil').then(x => x.perfil).catch(() => null), ST ? null : status(), carregarResultados()]); INI_FREQ = pf?.frequencia || ''; INI_PF = pf; FILA = f; INI_ROT = (r.rotinas || []).filter(x => x.agenda?.ativo); INI_AUTO = !!au?.ativo } catch (e) { return falha(e) }
   desenharInicio(); desenharInteracao(); contarFila(); atualizarHumor()
 }
 const quandoRel = q => {
@@ -217,6 +217,21 @@ function desenharInicio() {
   const mes = pub.filter(i => String(i.published.quando || '').slice(0, 7) === hoje0().slice(0, 7)).length
   const faltaC = q => { const m = Math.round((new Date(q) - Date.now()) / 60000); return m < 60 ? `${Math.max(1, m)} min` : m < 1440 ? `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` : `${Math.round(m / 1440)} ${Math.round(m / 1440) === 1 ? 'dia' : 'dias'}` }
   const chip = (icone, n, rot, view, extra = '', tom = '') => `<button type="button" class="ini-chip glass${tom}" data-view="${view}">${ic(icone)}<span class="ini-chip-c"><b>${n}</b><span>${rot}</span>${extra}</span></button>`
+  // uma ação principal no topo: o que espera você; e o perfil incompleto, que deixa tudo mais genérico
+  const faltaPf = INI_PF ? [['área', INI_PF.area], ['público', INI_PF.publico], ['objetivo', INI_PF.objetivo]].filter(x => !String(x[1] || '').trim()).map(x => x[0]) : []
+  $('[data-ini-cta]').innerHTML = (esp.length ? `<div class="ini-cta glass"><span><b>${esp.length === 1 ? '1 post esperando você' : `${esp.length} posts esperando você`}</b><small>Leia a prévia e aprove. Nada vai ao ar sem isso.</small></span><button class="btn accent" type="button" data-view="fila">Revisar agora</button></div>` : '')
+    + (faltaPf.length ? `<p class="ini-alerta">Seu perfil está incompleto: falta ${faltaPf.join(', ').replace(/, ([^,]*)$/, ' e $1')}. Sem isso, as sugestões e os textos ficam genéricos. <button class="link" type="button" data-view="perfil">Completar em Estratégia</button></p>` : '')
+  // repostar: o lembrete criado em "No ar" (Fase 4.4)
+  const repost = FILA.filter(i => i.published && RESULT[chaveIt(i)]?.repostar && RESULT[chaveIt(i)].repostar <= hoje0())
+  $('[data-ini-cta]').innerHTML += repost.map(i => `<p class="ini-alerta">Hora de repostar "${esc(i.title)}": publicado há 3 meses. Reescreva o gancho e publique de novo. <button class="link" type="button" data-ini-noar>Ver em No ar</button></p>`).join('')
+  // retrospectiva da semana (sexta a domingo, Fase 4.8): o que saiu, a sequência de semanas no ritmo e a próxima ideia
+  const dia = new Date().getDay()
+  if ([5, 6, 0].includes(dia) && store.get('retroVista', '') !== ymd(seg)) {
+    const saiu = pub.filter(i => naSemana(i.published.quando)), fmts = {}; saiu.forEach(i => { const f = FMT_TXT[i.formato] || 'Outro'; fmts[f] = (fmts[f] || 0) + 1 })
+    let seq = 0; for (let k = 0; k < 52; k++) { const a = new Date(seg); a.setDate(seg.getDate() - 7 * k); const b = new Date(a); b.setDate(a.getDate() + 7); if (pub.some(i => { const q = new Date(i.published.quando); return q >= a && q < b })) seq++; else if (k) break }
+    const todos = Object.keys(FMT_TXT).map(k => FMT_TXT[k]), faltou = todos.filter(f => !fmts[f]).slice(0, 2)
+    $('[data-ini-cta]').innerHTML += `<div class="ini-retro glass"><b>Sua semana</b><p>${saiu.length ? `${saiu.length === 1 ? 'Saiu 1 post' : `Saíram ${saiu.length} posts`}${meta ? ` de ${meta} da sua meta` : ''}${Object.keys(fmts).length ? ` (${Object.entries(fmts).map(([f, n]) => `${n} ${f.toLowerCase()}`).join(', ')})` : ''}.` : 'Nenhum post saiu nesta semana.'} ${seq > 1 ? `São ${seq} semanas seguidas no ritmo.` : seq === 1 ? 'Primeira semana da sequência.' : ''}${faltou.length ? ` Um formato que ficou de fora: ${faltou.join(' ou ').toLowerCase()}.` : ''}</p><span class="ini-retro-a"><button class="btn sm accent" type="button" data-ini-ideia>Pedir a ideia da próxima semana</button><button class="link soft" type="button" data-ini-retro-ok>Fechar até a próxima semana</button></span></div>`
+  }
   $('[data-ini-resumo]').innerHTML =
     chip('<rect x="3" y="4" width="14" height="13" rx="2.5"/><path d="M3 8h14M7 2.5v3M13 2.5v3M7 12l2 2 4-4"/>', meta ? `${semana}<small>/${meta}</small>` : semana, meta ? 'posts nesta semana (meta do seu perfil)' : 'posts nesta semana', 'calendario', meta ? `<i class="ini-meta"><em style="width:${Math.min(100, Math.round(semana / meta * 100))}%"></em></i>` : '', semana >= meta && meta ? ' ok' : '')
     + chip('<rect x="3" y="3" width="14" height="14" rx="3"/><path d="m7 10 2 2 4-4.5"/>', esp.length, esp.length === 1 ? 'post esperando você' : 'posts esperando você', 'fila', '', esp.length ? ' warn' : '')
@@ -260,4 +275,22 @@ $('[data-scene=inicio]').addEventListener('click', e => {
   if (b.dataset.iniDia) { const d = b.dataset.iniDia, n = new Date(d + 'T12:00'); CAL = { ano: n.getFullYear(), mes: n.getMonth(), dia: d }; AG_ABA = 'mes'; voltarPara = null; return cena('calendario') }
   if (b.matches('[data-ini-noar-ver]')) { AG_ABA = 'noar'; voltarPara = null; return cena('calendario') }
   if (b.dataset.q === 'mais') { const art = b.closest('.ini-post'), k = art?.querySelector('[data-ini-abrir]')?.dataset.iniAbrir, i = k && itemDe(k); if (i) art.querySelector('.fp').outerHTML = cartaoFeed(i, { aberto: !b.textContent.includes('menos'), quandoTxt: quandoCurto(i.agendado) }) }
+})
+document.addEventListener('click', e => {
+  if (!(e.target instanceof Element)) return
+  if (e.target.closest('[data-ini-noar]')) { AG_ABA = 'noar'; return cena('calendario') }
+  if (e.target.closest('[data-ini-retro-ok]')) { const s0 = new Date(); s0.setHours(0, 0, 0, 0); s0.setDate(s0.getDate() - ((s0.getDay() + 6) % 7)); store.set('retroVista', ymd(s0)); e.target.closest('.ini-retro')?.remove(); return }
+  if (e.target.closest('[data-ini-ideia]')) { const t = $('[data-pd-texto]'); if (!t) return; t.value = 'Uma ideia de post para a próxima semana, a partir do que funcionou melhor nos meus posts e do formato que ficou de fora.'; t.focus(); t.scrollIntoView({ block: 'center', behavior: 'smooth' }) }
+})
+// modo entrevista (Fase 4.3): 3 perguntas sobre a semana; as respostas viram um pedido para a sua IA (você confere o plano antes)
+document.addEventListener('click', e => {
+  if (!(e.target instanceof Element)) return
+  if (e.target.closest('[data-ent-abrir]')) { const d = $('#entrevista'); d.showModal(); d.querySelector('[data-ent="0"]').focus(); return }
+  if (!e.target.closest('[data-ent-ok]')) return
+  const r = $$('#entrevista [data-ent]').map(t => t.value.trim())
+  if (r.filter(x => x.length > 5).length < 1) return pill('Responda pelo menos uma pergunta', '', 'var(--amber)')
+  const P = ['O que fiz ou aprendi', 'Problema e como resolvi', 'O que vale saber'], resp = r.map((x, i) => x ? `${P[i]}: ${x}` : '').filter(Boolean).join(' | ')
+  const texto = `Um post de texto a partir da minha entrevista da semana. Use só o que eu contei, no meu tom; não invente números, nomes, clientes nem resultados. ${resp}`.slice(0, 1500)
+  $('#entrevista').close(); $$('#entrevista [data-ent]').forEach(t => { t.value = '' })
+  enviarPedido(texto)
 })

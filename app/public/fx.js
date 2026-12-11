@@ -32,6 +32,7 @@
   addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H }, { passive: true })
   function quadro(t) {
     if (!vivo) return
+    if (document.documentElement.classList.contains('leve') && !CONF.length) { ctx.clearRect(0, 0, W, H); setTimeout(() => requestAnimationFrame(quadro), 500); return }   // efeitos leves: o céu fica parado
     // 30 quadros por segundo bastam para um fundo lento (e poupam o desfoque dos vidros por cima)
     if (t - t0 < 31 && !CONF.length) { requestAnimationFrame(quadro); return }
     const dt = Math.min(48, t - t0); t0 = t

@@ -66,8 +66,8 @@
     rotulo()
     sel.addEventListener('change', rotulo)
     new MutationObserver(rotulo).observe(sel, { childList: true, subtree: true, attributes: true })
-    let lista = null, foco = 0
-    const fechar = () => { lista?.remove(); lista = null; bt.setAttribute('aria-expanded', 'false'); caixa.classList.remove('aberto') }
+    let lista = null, foco = 0, vigia = 0
+    const fechar = () => { clearInterval(vigia); lista?.remove(); lista = null; bt.setAttribute('aria-expanded', 'false'); caixa.classList.remove('aberto') }
     const escolher = i => { if (i < 0) return; sel.selectedIndex = i; sel.dispatchEvent(new Event('change', { bubbles: true })); sel.dispatchEvent(new Event('input', { bubbles: true })); fechar(); bt.focus() }
     const marcar = () => lista && [...lista.children].forEach((li, i) => { li.classList.toggle('foco', i === foco); if (i === foco) li.scrollIntoView({ block: 'nearest' }) })
     const abrir = () => {
@@ -81,6 +81,8 @@
       Object.assign(lista.style, { left: r.left + 'px', minWidth: r.width + 'px', top: (cabe ? r.bottom + 6 : r.top - h - 6) + 'px', maxHeight: '280px' })
       foco = Math.max(0, sel.selectedIndex); marcar()
       bt.setAttribute('aria-expanded', 'true'); caixa.classList.add('aberto')
+      // a tela trocou ou foi redesenhada: o botão sumiu ou ficou escondido, então a lista (que vive no body) fecha junto
+      vigia = setInterval(() => { if (!bt.isConnected || !bt.getClientRects().length) fechar() }, 250)
       lista.addEventListener('mousedown', e => e.preventDefault())
       lista.addEventListener('click', e => { const li = e.target.closest('li'); if (li && li.getAttribute('aria-disabled') !== 'true') escolher(+li.dataset.i) })
       lista.addEventListener('mousemove', e => { const li = e.target.closest('li'); if (li) { foco = +li.dataset.i; marcar() } })

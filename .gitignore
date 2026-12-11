@@ -46,3 +46,6 @@ dist/
 
 # capturas e registros de teste locais
 .playwright-mcp/
+
+# ferramentas baixadas no build para dentro do instalador (app/desktop/ferramentas.js)
+/ferramentas/

@@ -65,6 +65,9 @@ button { font-family: inherit }
 .pill-zone { display: grid; place-items: center; min-height: 40px }
 .pill { display: flex; align-items: center; gap: 10px; padding: 7px 16px 7px 12px; border-radius: 999px; background: var(--glass-2); border: 1px solid var(--edge); backdrop-filter: blur(20px); box-shadow: 0 8px 28px rgba(0, 0, 0, .28); animation: pill-in .32s var(--ease) both; max-width: min(520px, 60vw) }
 .pill.out { animation: pill-out .28s var(--ease) both }
+.nota-faixa { flex: none; align-self: start; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent) }
+.cx-seg-a { display: flex; gap: 12px; margin-top: 6px } .cx-seg.feito { opacity: .6 }
+.pill-a { margin-left: 6px; font-size: 12.5px; white-space: nowrap }
 .pill b { display: block; font-size: 13px; font-weight: 600; line-height: 1.2 } .pill small { display: block; font-size: 11.5px; color: var(--soft); line-height: 1.25 }
 .pill .dot { flex: 0 0 9px; height: 9px; border-radius: 50%; background: var(--c, var(--accent)); box-shadow: 0 0 10px var(--c, var(--accent)) }
 @keyframes pill-in { from { opacity: 0; transform: translateY(-12px) scale(.96) } }
@@ -302,7 +305,7 @@ kbd.lit { color: var(--accent); border-color: var(--accent); background: color-m
 @keyframes anel { from { opacity: .8; transform: scale(1) } to { opacity: 0; transform: scale(1.7) } }
 
 /* ----- fila: cartões + prévia no feed */
-.view-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; margin-bottom: 22px } .view-head .sub { margin-inline: auto }
+.view-head { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 14px; margin-bottom: 22px; width: 100% } .view-head .sub { margin-inline: 0 } /* título sempre à esquerda, como no Início e na Agenda */
 .fila-grid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 22px; align-items: start }
 .cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; outline: none; align-content: start; border-radius: 14px } .cards:focus-visible { box-shadow: 0 0 0 2px var(--accent) }
 .post { position: relative; border-radius: 14px; overflow: hidden; cursor: pointer; background: var(--glass); border: 1px solid var(--edge); transition: transform .3s var(--ease), border-color .25s, box-shadow .3s; text-align: left; padding: 0; color: var(--text) }
@@ -311,7 +314,7 @@ kbd.lit { color: var(--accent); border-color: var(--accent); background: color-m
 .post .shot { aspect-ratio: 4 / 5; background: var(--bg-2); display: grid; place-items: center; color: var(--faint); font-size: 12px; position: relative; overflow: hidden }
 .post .shot img, .post .shot video { width: 100%; height: 100%; object-fit: cover; display: block }
 .post footer { display: flex; align-items: center; gap: 10px; padding: 9px 10px; min-width: 0 }
-.post footer span:last-child { min-width: 0 } .post footer b { font-size: 13px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .post footer small { font-size: 11.5px; color: var(--soft) }
+.post footer span:last-child { min-width: 0 } .post footer b { font-size: 13px; line-height: 1.3; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere } .post footer small { font-size: 11.5px; color: var(--soft) }
 .post .state { width: 24px; height: 24px }
 .feed { position: sticky; top: 76px; padding: 0; overflow: hidden; display: flex; flex-direction: column; max-height: max(420px, calc(100vh - 210px)) }
 .feed .fp { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin }
@@ -618,7 +621,7 @@ kbd.lit { color: var(--accent); border-color: var(--accent); background: color-m
 .cl { display: inline-flex; align-items: center; gap: 6px } .cl::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--c) }
 .cl.pub { --c: var(--green) } .cl.ag { --c: var(--sec-agenda) } .cl.rot { --c: var(--sec-criar) } .cl.rot::before { background: transparent; border: 1.5px dashed var(--sec-criar); width: 8px; height: 8px }
 .cal-legenda .fine { margin: 0 0 0 auto }
-.cal-grid { display: grid; grid-template-columns: 1fr 330px; gap: 16px; align-items: start }
+.cal-grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start }
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: var(--sp-3) }
 .cal-dow { text-align: center; font-size: var(--fs-overline); font-weight: 700; letter-spacing: var(--ls-overline); text-transform: uppercase; color: var(--faint); padding: 2px 0 8px }
 .cal-d { position: relative; min-height: 108px; padding: var(--sp-2); border-radius: var(--r-md); display: flex; flex-direction: column; gap: 4px; cursor: pointer; background: var(--glass); border: 1px solid transparent; transition: background var(--t-fast), border-color var(--t-fast); overflow: hidden }
@@ -633,6 +636,7 @@ kbd.lit { color: var(--accent); border-color: var(--accent); background: color-m
 .cal-ev { display: block; font-size: 11.5px; line-height: 1.25; padding: 3px 6px 3px 7px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); --c: var(--accent); background: color-mix(in srgb, var(--c) 15%, transparent); border-left: 3px solid var(--c) }
 .cal-ev i { font-style: normal; color: color-mix(in srgb, var(--c) 70%, var(--text)); font-weight: var(--fw-semibold); margin-right: 4px; font-variant-numeric: tabular-nums }
 .cal-ev.ag { --c: var(--sec-agenda); cursor: grab } .cal-ev.pub { --c: var(--green) }
+.cal-ev.ag.falta { --c: var(--amber); border-style: dashed } .cal-li.ag.falta, .cl.ag.falta { --c: var(--amber) } .cal-li.ag.falta small { color: var(--amber) }
 .cal-ev.rot { --c: var(--sec-criar); background: transparent; border: 1px dashed color-mix(in srgb, var(--sec-criar) 55%, transparent); border-left: 3px solid var(--sec-criar); color: var(--soft) }
 /* dia com um item só: o título ganha até duas linhas */
 .cal-d.um .cal-ev { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-overflow: clip }
@@ -651,7 +655,8 @@ kbd.lit { color: var(--accent); border-color: var(--accent); background: color-m
 .cal-it:hover { border-color: var(--violet); transform: translateX(2px) } .cal-it .state { width: 22px; height: 22px }
 .cal-it b { display: block; font-size: 13.5px } .cal-it small { color: var(--faint); font-size: 12px }
 .arrastando { opacity: .45 }
-@media (max-width: 1080px) { .cal-grid { grid-template-columns: 1fr } }
+/* janela média: o lado fica estreito, mas continua ao lado do mês e acompanha a rolagem, para dar para arrastar sem rolar */
+@media (max-width: 1240px) { .cal-grid { grid-template-columns: minmax(0, 1fr) 270px } .cal-lado { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow-y: auto } }
 @media (max-width: 700px) { .cal-d { min-height: 64px; padding: 4px } .cal-ev { font-size: 0; padding: 0; height: 6px; border-left-width: 0 } .cal-ev i { display: none } .cal-legenda .fine { margin: 0 } }
 .log { margin: 0; max-height: 170px; overflow: auto; white-space: pre-wrap; font: 12px/1.45 var(--mono); color: var(--soft); background: var(--bg-2); border-radius: 10px; padding: 10px 12px; border: 1px solid var(--edge) }
 .more { border-top: 1px solid var(--edge); padding-top: 8px }
@@ -1311,7 +1316,7 @@ label .vsel { width: 100% }
 [data-scene=calendario] [data-ag-abas] { margin: 0 0 var(--sp-3) }
 .cal-li.ag { --c: var(--sec-agenda) } .cal-li.rot { --c: var(--sec-criar) } .cal-li.pub { --c: var(--green) }
 .cal-lado .ed-box { border-radius: var(--r-lg) }
-@media (max-width: 1100px) { .cal-grid { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 820px) { .cal-grid { grid-template-columns: minmax(0, 1fr) } .cal-lado { position: static; max-height: none } }
 
 /* luz do cursor bem mais suave; o destaque do Início não inclina nem brilha forte */
 .post::before, .ini-chip::before, .rot-card::before, .cr-acao::before, .midia::before, .ed-box::before { background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--area) 6%, transparent), transparent 65%) }
@@ -1483,7 +1488,7 @@ label .vsel { width: 100% }
 .vg .cx-nota { margin: var(--sp-2) 0 }
 
 /* Rede refinada: abas, nota em anel, cartões e listas */
-.rd-tabs { display: flex; gap: 4px; padding: 4px; margin: var(--sp-4) 0 var(--sp-3); border-radius: 999px; background: var(--glass); border: 1px solid var(--edge); width: max-content; max-width: 100%; overflow-x: auto; position: sticky; top: 8px; z-index: 5; backdrop-filter: blur(14px) }
+.rd-tabs { display: flex; gap: 4px; padding: 4px; margin: var(--sp-4) 0 var(--sp-3); border-radius: 999px; background: var(--glass); border: 1px solid var(--edge); width: max-content; max-width: 100%; overflow-x: auto; position: sticky; top: 72px; z-index: 4; backdrop-filter: blur(14px); background: var(--glass-2) }
 .desktop .rd-tabs { top: 92px }
 .rd-tabs button { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font: var(--fw-semibold) var(--fs-small) var(--font); color: var(--soft); background: none; border: 0; padding: 8px 16px; border-radius: 999px; cursor: pointer; transition: color var(--t-fast), background var(--t-fast) }
 .rd-tabs button:hover { color: var(--text) } .rd-tabs button[aria-selected=true] { color: #fff; background: color-mix(in srgb, var(--area) 75%, #000 0%); box-shadow: 0 6px 18px color-mix(in srgb, var(--area) 30%, transparent) }
@@ -1624,3 +1629,146 @@ h3 > small.opt { font-weight: 500; font-size: 12px; color: var(--faint); margin-
 /* prévia do feed: hashtags e links em destaque, quatro ações no rodapé */
 .fp-tag { color: var(--accent); font-weight: 600 } [data-theme=light] .fp-tag { color: #0a66c2 }
 .fp-foot { justify-content: space-between; padding-inline: 6px } .fp-foot span { padding: 6px 4px }
+
+/* Vagas: filtros numa faixa só, para as vagas aparecerem logo na primeira tela */
+.rd-prefs.compacta { padding: var(--sp-3) var(--sp-4) }
+.vg-filtros { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: flex-end }
+.vg-filtros label { display: grid; gap: 4px; flex: 1 1 200px; max-width: 280px }
+.vg-filtros .es-linha { display: grid; gap: 4px; margin: 0 }
+.vg-filtros .es-linha > span, .vg-filtros label > span { font-size: 12px; color: var(--soft) }
+.rd-prefs.compacta .ed-acoes { margin-top: var(--sp-3); display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+
+/* Revisar: cabeçalho numa linha (título à esquerda, filtros à direita), sem tomar um terço da tela */
+[data-scene=fila] .view-head { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-3) var(--sp-5); padding: var(--sp-4) var(--sp-5) }
+[data-scene=fila] .view-head h1 { font-size: clamp(22px, 2.4vw, 30px); margin: 0 }
+[data-scene=fila] .view-head .sub { margin: 4px 0 0 }
+
+/* Criar: modo automático em uma frase; o plano fica em "Ver detalhes" */
+.auto-resumo { margin: 0 0 var(--sp-3); font-size: var(--fs-small, 13.5px); line-height: 1.5; text-align: left }
+.auto-det > summary { cursor: pointer; color: var(--accent); font-size: 13px; margin-bottom: var(--sp-2); text-align: left }
+[data-scene=fila] .view-head > div:first-child { flex: 1 1 340px; min-width: 0 } [data-scene=fila] .view-head .head-a { flex: none }
+
+/* ---------------------------------------------------------------- Agenda: Semana, Lista e painel do post */
+.cal-visoes { margin-right: 8px } .cal-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap }
+.cal-rot-chave { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--soft); cursor: pointer }
+.cal[data-visao=semana] { grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: stretch; gap: 8px }
+.cal[data-visao=lista] { display: grid; grid-template-columns: 1fr; gap: var(--sp-4); padding: var(--sp-4) }
+.sem-col { display: flex; flex-direction: column; gap: 8px; min-height: 340px; min-width: 0; padding: 8px; border-radius: var(--r-md); background: color-mix(in srgb, var(--text) 3%, transparent); border: 1px solid transparent; outline: none }
+.sem-col.hoje { border-color: color-mix(in srgb, var(--accent) 45%, transparent) } .sem-col.sel { background: color-mix(in srgb, var(--accent) 8%, transparent) }
+.sem-col:focus-visible { box-shadow: 0 0 0 2px var(--accent) } .sem-col.passado { opacity: .62 } .sem-col.alvo { border-color: var(--accent); border-style: dashed }
+.sem-h { display: flex; align-items: baseline; gap: 6px } .sem-h small { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint) } .sem-h b { font-size: 18px }
+.sem-col.hoje .sem-h b { color: var(--accent) }
+.sem-evs { display: grid; gap: 8px }
+.sem-card { --c: var(--sec-agenda); display: grid; gap: 6px; padding: 6px; text-align: left; border-radius: var(--r-sm); background: var(--glass-2); border: 1px solid var(--edge); border-left: 3px solid var(--c); color: inherit; font: inherit; cursor: pointer; min-width: 0 }
+.sem-card:hover { border-color: color-mix(in srgb, var(--c) 60%, var(--edge)) } .sem-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+.sem-card.pub { --c: var(--green) } .sem-card.falta { --c: var(--amber); border-style: dashed; border-left-style: solid } .sem-card.ag { cursor: grab }
+.sem-card.rot { --c: var(--sec-criar); background: transparent; border-style: dashed; cursor: default; color: var(--soft) }
+.sem-capa { display: block; aspect-ratio: 4 / 3; border-radius: 6px; overflow: hidden; background: var(--bg-2) }
+.sem-capa img, .sem-capa video, .sem-capa .wf { width: 100%; height: 100%; object-fit: cover; display: block } .sem-capa .wf { font-size: 6px } .sem-capa .wf-badge { display: none }
+.sem-t { display: grid; gap: 2px; min-width: 0 } .sem-t i { font-style: normal; font-size: 11px; color: var(--soft); font-variant-numeric: tabular-nums }
+.sem-t b { font-size: 12.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere }
+.sem-t small, .li-q small { font-size: 11px; color: var(--soft) } small.falta { color: var(--amber) } small.pub { color: var(--green) } small.rot { color: var(--sec-criar) }
+.sem-mais { margin-top: auto; padding: 6px; border-radius: var(--r-sm); border: 1px dashed var(--edge); background: transparent; color: var(--soft); font: inherit; font-size: 12px; cursor: pointer }
+.sem-mais:hover, .sem-mais:focus-visible { color: var(--accent); border-color: var(--accent) }
+.li-dia { display: grid; gap: 8px } .li-dia h4 { margin: 0; font-size: 13px; color: var(--soft); font-weight: 600 } .li-dia h4::first-letter { text-transform: uppercase }
+.li-row { --c: var(--sec-agenda); display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 8px 12px 8px 8px; text-align: left; border-radius: var(--r-md); background: var(--glass-2); border: 1px solid var(--edge); border-left: 3px solid var(--c); color: inherit; font: inherit; cursor: pointer; width: 100% }
+.li-row:hover { border-color: color-mix(in srgb, var(--c) 60%, var(--edge)) } .li-row:focus-visible { outline: 2px solid var(--accent) }
+.li-row.pub { --c: var(--green) } .li-row.rot { --c: var(--sec-criar); background: transparent; border-style: dashed; cursor: default }
+.li-row:has(small.falta) { --c: var(--amber) }
+.li-capa { display: block; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: var(--bg-2) } .li-capa img, .li-capa video, .li-capa .wf { width: 100%; height: 100%; object-fit: cover; display: block } .li-capa .wf { font-size: 6px } .li-capa .wf-badge { display: none }
+.li-c { display: grid; gap: 3px; min-width: 0 } .li-c b { font-size: 14px } .li-c p { margin: 0; font-size: 12.5px; color: var(--soft); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.li-q { display: grid; justify-items: end; gap: 2px; text-align: right } .li-q b { font-size: 15px; font-variant-numeric: tabular-nums }
+.cal-painel { position: fixed; z-index: 120; top: 72px; right: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); overflow-y: auto; display: grid; align-content: start; gap: var(--sp-3); padding: var(--sp-4); border-radius: var(--r-xl); background: var(--glass-2); border: 1px solid var(--edge); box-shadow: 0 24px 60px rgba(0, 0, 0, .4); backdrop-filter: blur(24px); animation: pill-in .25s var(--ease) both; text-align: left }
+.cp-h { display: flex; align-items: center; justify-content: space-between } .cal-painel h3 { margin: 0; font-size: 17px }
+.cp-feed .fp-more { display: none } .cp-feed .fp { max-width: none }
+.cp-quando { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap } .cp-quando label { display: grid; gap: 4px; font-size: 12px; color: var(--soft) }
+.cp-a { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+@media (max-width: 900px) { .cal[data-visao=semana] { grid-template-columns: repeat(7, minmax(120px, 1fr)); overflow-x: auto } .li-row { grid-template-columns: 56px minmax(0, 1fr) } .li-q { grid-column: 2; justify-items: start; text-align: left; grid-auto-flow: column; gap: 8px } }
+@media (min-width: 821px) { .cal-grid:has(.cal[data-visao=semana]) { grid-template-columns: minmax(0, 1fr) 270px } }
+.cal[data-visao=semana] { gap: 6px; padding: 8px } .cal[data-visao=semana] .sem-col { padding: 6px }
+.cal-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 var(--sp-3) } .cal-filtros .sel { width: auto; min-width: 170px }
+.cal-d-capa { display: block; height: 46px; margin: 2px 0 4px; border-radius: 6px; overflow: hidden; background: var(--bg-2) }
+.cal-d-capa img, .cal-d-capa video, .cal-d-capa .wf { width: 100%; height: 100%; object-fit: cover; display: block } .cal-d-capa .wf { font-size: 5px } .cal-d-capa .wf-badge { display: none }
+@media (max-width: 1000px) { .cal-d-capa { display: none } }
+.sem-livre { margin: 4px 0 0; font-size: 12px; color: var(--faint); text-align: center; line-height: 1.4 } .sem-livre small { color: var(--accent) }
+/* tela pequena: "Sem data" vira uma bandeja presa embaixo, sempre à vista, com o número de posts */
+@media (max-width: 820px) {
+  .cal-lado > .ed-box:last-child { position: fixed; left: 12px; right: 12px; bottom: 76px; z-index: 6; box-shadow: 0 -10px 30px rgba(0, 0, 0, .35) }
+  [data-scene=calendario] { padding-bottom: 320px }
+  .cal-lado > .ed-box:last-child .cal-sem { max-height: 104px } .cal-lado > .ed-box:last-child { padding: 10px 14px }
+  .cal-lado > .ed-box:last-child > .fine { display: none }
+}
+
+/* ---------------------------------------------------------------- Rede: acompanhamento em colunas e vagas */
+.kb { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(210px, 1fr); gap: 10px; overflow-x: auto; padding-bottom: 6px; margin-top: var(--sp-3) }
+.kb-col { display: grid; align-content: start; gap: 8px; padding: 8px; border-radius: var(--r-md); background: color-mix(in srgb, var(--text) 3%, transparent); min-width: 0 }
+.kb-col > header { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; padding: 2px 4px } .kb-col > header .n { color: var(--soft); font-size: 12px }
+.kb-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.kb-card { display: grid; gap: 6px; padding: 10px; border-radius: var(--r-sm); background: var(--glass-2); border: 1px solid var(--edge); min-width: 0; text-align: left }
+.kb-card b { font-size: 13px; overflow-wrap: anywhere } .kb-card small { font-size: 11.5px; color: var(--soft) }
+.kb-vazio { font-size: 12px; color: var(--faint); text-align: center; padding: 6px }
+.kb-a { display: flex; flex-wrap: wrap; align-items: center; gap: 6px } .kb-a .cv-sel { flex: 1 1 110px; min-width: 0 }
+.kb-lembra { margin: 0; font-size: 12px; color: var(--amber); display: flex; gap: 6px; align-items: flex-start } .kb-data { margin: 0; font-size: 11.5px; color: var(--soft) }
+.kb-nota summary { cursor: pointer; font-size: 12px; color: var(--accent) } .kb-nota textarea { width: 100%; margin-top: 6px; font: inherit; font-size: 12.5px; resize: vertical }
+.kb-resumo { margin: 4px 0 0; font-size: 13px; color: var(--soft) } .kb-resumo b { color: var(--text) }
+.vg-velha { display: inline-block; margin-bottom: 6px; padding: 2px 8px; border-radius: 999px; font-size: 11px; color: var(--amber); background: color-mix(in srgb, var(--amber) 12%, transparent) }
+.rd-card.vg.descartada { opacity: .55 }
+.cx-buscas { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--edge) } .cx-buscas small { font-size: 11.5px; color: var(--soft) }
+.vg-split { display: none } .vg-cheia { display: grid; gap: var(--sp-3) }
+@media (min-width: 1100px) {
+  .vg-split { display: grid; grid-template-columns: minmax(240px, 34%) minmax(0, 1fr); gap: var(--sp-3); align-items: start } .vg-cheia { display: none }
+  .vg-itens { display: grid; gap: 6px; position: sticky; top: 124px; max-height: calc(100vh - 150px); overflow-y: auto; padding: 2px }
+  .vg-detalhe { min-width: 0 }
+}
+.vg-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 10px 12px; text-align: left; border-radius: var(--r-md); background: var(--glass-2); border: 1px solid var(--edge); color: inherit; font: inherit; cursor: pointer }
+.vg-item b { font-size: 13.5px; grid-column: 1 } .vg-item small { font-size: 11.5px; color: var(--soft); grid-column: 1 } .vg-item .nota-faixa { grid-column: 2; grid-row: 1 / span 2; align-self: center }
+.vg-item.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--glass-2)) } .vg-item:focus-visible { outline: 2px solid var(--accent) }
+.kb-prep summary { cursor: pointer; font-size: 12px; color: var(--accent); display: flex; gap: 6px; align-items: center } .kb-prep p { margin: 6px 0; font-size: 12.5px; line-height: 1.5 }
+.kb-prep small { display: block; margin-top: 6px; font-size: 11px; color: var(--soft); text-transform: uppercase; letter-spacing: .04em } .kb-prep ul { margin: 4px 0; padding-left: 18px; font-size: 12.5px; line-height: 1.45 } .kb-prep ul.falta { color: var(--amber) }
+
+/* efeitos leves (Ajustes): fundo parado, sem partículas, aurora nem grão */
+.leve .ambient > *:not(.fx-ceu) { animation: none !important } .leve .ambient .fx-ceu, .leve .ambient .fx-grade, .leve .grain, .leve .ambient::after { display: none !important }
+.fp-dobra { margin: 8px 0 0; font-size: 12.5px; text-align: left } .fp-dobra summary { cursor: pointer; color: var(--accent) }
+.fp-dobra p { margin: 6px 0 0; white-space: pre-line; line-height: 1.45 } .fp-dobra small { display: block; font-size: 11px; color: var(--soft); text-transform: uppercase; letter-spacing: .04em }
+.ini-cta-z { display: grid; gap: 10px; width: 100% } .ini-cta-z:empty { display: none }
+.ini-cta { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: var(--sp-4) var(--sp-5); border-radius: var(--r-lg); border: 1px solid color-mix(in srgb, var(--amber) 40%, var(--edge)); text-align: left }
+.ini-cta span { display: grid; gap: 2px } .ini-cta b { font-size: 16px } .ini-cta small { color: var(--soft); font-size: 13px }
+/* os mesmos 4 estados de post em todas as telas: esperando você (âmbar), aprovado (violeta), agendado (azul), no ar (verde) */
+:root { --st-esp: var(--amber); --st-ok: var(--violet); --st-ag: var(--sec-agenda); --st-pub: var(--green) }
+.state { --c: var(--st-esp) } .state.ok { --c: var(--st-ok) } .state.sched { --c: var(--st-ag) } .state.pub { --c: var(--st-pub) }
+.cl.pub, .cal-ev.pub { --c: var(--st-pub) } .cl.ag, .cal-ev.ag { --c: var(--st-ag) } .cal-ev.ag.falta, .cal-li.ag.falta, .cl.ag.falta { --c: var(--st-esp) }
+.ini-dot { background: var(--st-ag); box-shadow: 0 0 10px var(--st-ag) } .ini-dot.warn { background: var(--st-esp); box-shadow: 0 0 10px var(--st-esp) }
+/* contraste no tema claro (texto pequeno precisa de 4,5:1 sobre o fundo claro) */
+[data-theme=light] { --amber: #8f5708; --violet: #5a51f0; --sec-estrategia: #0a7a70; --sec-criar: #b4441f; --sec-revisar: #8f5708 }
+.ajuda { display: inline-grid; place-items: center; width: 17px; height: 17px; margin: 0 2px; padding: 0; border-radius: 50%; border: 1px solid var(--edge-2); background: var(--glass-2); color: var(--soft); font: 700 11px/1 inherit; cursor: help; vertical-align: 1px }
+.ajuda:hover, .ajuda[aria-expanded=true] { color: var(--accent); border-color: var(--accent) }
+.ajuda-bolha { display: block; margin: 6px 0; padding: 8px 10px; max-width: 360px; border-radius: var(--r-md); background: var(--glass-2); border: 1px solid var(--edge-2); font-size: 12.5px; font-weight: 400; line-height: 1.45; color: var(--ink, inherit); text-transform: none; letter-spacing: 0 }
+/* Ajustes · "Sua IA": cartões lado a lado */
+.ia-cartoes-z { padding: 4px 0 12px; border-bottom: 1px solid var(--edge); margin-bottom: 6px }
+.ia-cart-t { display: grid; gap: 2px; margin: 0 0 10px } .ia-cart-t small { color: var(--soft); font-size: 12.5px }
+.ia-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px }
+.ia-c { display: grid; gap: 6px; align-content: start; padding: 12px; border-radius: var(--r-md); background: var(--glass-2); border: 1px solid var(--edge) }
+.ia-c.principal { border-color: var(--accent) } .ia-c.reserva { border-color: color-mix(in srgb, var(--accent) 45%, var(--edge)) }
+.ia-c-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap } .ia-c-h .c-ic { width: 26px; height: 26px }
+.ia-c-st, .ia-c-uso { font-size: 12px; color: var(--soft) } .ia-c-on { font-size: 12px; color: var(--accent) }
+.ia-c-a { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center }
+.ia-c-teste { font-size: 12px } .ia-c-teste.ok { color: var(--green) } .ia-c-teste.bad { color: var(--amber) }
+.ia-outras { grid-column: 1 / -1 } .ia-outras summary { cursor: pointer; display: flex; gap: 8px; align-items: baseline } .ia-outras summary small { color: var(--soft); font-size: 12px }
+.ia-outras-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 10px }
+.ferr { display: grid; gap: 8px } .ferr-l { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--edge) }
+.ferr-l .c-ic { width: 10px; height: 10px; border-radius: 50%; background: var(--c) } .ferr-l .c-t { display: grid; gap: 2px } .ferr-l small { color: var(--soft); font-size: 12px }
+.noar-res { grid-column: 1 / -1; font-size: 12.5px } .noar-res summary { cursor: pointer; color: var(--accent) }
+.noar-res-f { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 8px } .noar-res-f label { display: grid; gap: 2px; font-size: 11.5px; color: var(--soft) }
+.noar-res-f input { width: 110px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--edge-2); background: var(--glass-2); color: inherit; font: inherit }
+.noar-resumo { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-lg); margin-bottom: 10px } .noar-resumo p { margin: 4px 0 0; font-size: 13px }
+.noar-it:has(.noar-res) { flex-wrap: wrap } .noar-it .noar-res { flex: 1 0 100% }
+.ini-retro { display: grid; gap: 6px; padding: var(--sp-4) var(--sp-5); border-radius: var(--r-lg); text-align: left } .ini-retro p { margin: 0; font-size: 13.5px; line-height: 1.5 } .ini-retro-a { display: flex; gap: 12px; flex-wrap: wrap; align-items: center }
+.pf-conv summary { cursor: pointer; display: flex; gap: 8px; align-items: baseline } .pf-conv-l { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px }
+.pf-conv-l label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer } .pf-conv-l span { display: grid; gap: 2px } .pf-conv-l small { color: var(--soft); font-size: 12px }
+.cal-lado { min-width: 0 } .cal-lado > .ed-box { min-width: 0; max-width: 100%; box-sizing: border-box } .cal-lado .vsel, .cal-lado .cal-add { min-width: 0; max-width: 100% }
+.ia-c:has(.ia-c-mod[open]) { grid-column: 1 / -1 } .ia-c-mod summary { cursor: pointer; font-size: 12.5px; color: var(--accent) } .ia-c-mod .ia-cab { display: none }
+.ia-mod { margin-top: 14px } .ia-cartoes-z .ia-modos { margin-bottom: 8px }
+.ent { display: grid; gap: 10px; max-width: 560px } .ent textarea { width: 100%; box-sizing: border-box; resize: vertical; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--edge-2); background: var(--glass-2); color: inherit; font: inherit }
+.pf-tom-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px } .pf-tom-g > div { display: grid; gap: 8px; align-content: start }
+.pf-tom-g textarea, .pf-tom-g input:not([type=file]) { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--edge-2); background: var(--glass-2); color: inherit; font: inherit }
+.pf-tom-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px } .pf-tom-l li { display: flex; gap: 8px; justify-content: space-between; align-items: flex-start; font-size: 12.5px; padding: 6px 0; border-top: 1px solid var(--edge) } .pf-tom-l li span { display: grid; gap: 2px } .pf-tom-l small { color: var(--soft) }

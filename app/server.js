@@ -410,9 +410,9 @@ const server = http.createServer(async (req, res) => {
           return send(res, 200, { agente, reserva, standby: standbyStatus(), linkedin: linkedinStatus(), desigma: desigmaStatus(), config: { assetsDir: cfg.assetsDir, workspaceDir: C.WS, dailyUiStart: cfg.dailyUiStart }, cofre: { protegido: S.protegido() }, desktop: !!process.env.VYNCO_DESKTOP })
         }
         case '/api/agentes': {
-          const principais = ['claude', 'codex', 'antigravity']
+          const principais = ['claude', 'codex', 'antigravity', 'opencode']
           const st = Object.fromEntries(await Promise.all(principais.map(async id => [id, await AG.status(id).catch(() => ({}))])))
-          return send(res, 200, { escolhido: agenteId(), agentes: AG.lista().map(a => ({ ...a, ...(st[a.id] || {}) })) })
+          return send(res, 200, { escolhido: agenteId(), reserva: reservaId(), agentes: AG.lista().map(a => ({ ...a, ...(st[a.id] || {}) })) })
         }
         case '/api/automatico': {
           const c = autoCfg(); let plano = null
@@ -424,9 +424,9 @@ const server = http.createServer(async (req, res) => {
         case '/api/pedidos': return send(res, 200, PEDIDOS.estado())
         case '/api/atualizacao': return send(res, 200, u.searchParams.get('procurar') ? await ATUALIZA.procurar({ forcar: u.searchParams.get('procurar') === 'agora' }) : ATUALIZA.estado())
         case '/api/ia/modelos': {   // modelo e esforço por IA (só as que aceitam escolher)
-          const ids = [...new Set([agenteId(), reservaId(), 'claude', 'codex', 'antigravity'].filter(id => id && AG.ESCOLHA[id]))]
+          const ids = [...new Set([agenteId(), reservaId(), 'claude', 'codex', 'antigravity', 'opencode'].filter(id => id && AG.ESCOLHA[id]))]
           const ias = await Promise.all(ids.map(async id => ({ id, nome: AG.AGENTES[id].nome, papel: id === agenteId() ? 'principal' : id === reservaId() ? 'reserva' : '', instalado: !!AG.achar(AG.AGENTES[id].bin),
-            livre: !!AG.ESCOLHA[id].livre, modelos: await AG.modelosDe(id).catch(() => []), escolha: AG.escolhaPub(id) })))
+            livre: !!AG.ESCOLHA[id].livre, semEsforco: !!AG.ESCOLHA[id].semEsforco, modelos: await AG.modelosDe(id).catch(() => []), escolha: AG.escolhaPub(id) })))
           return send(res, 200, { esforcos: AG.ESFORCOS, ias: ias.filter(i => i.papel || i.instalado) })
         }
         case '/api/limites': {   // o medidor de uso da IA principal e da reserva
@@ -441,9 +441,18 @@ const server = http.createServer(async (req, res) => {
         case '/api/agente/job': return send(res, 200, AG.job(u.searchParams.get('id')) || {})
         case '/api/sync': return send(res, 200, AG.estadoSync() || {})
         case '/api/queue': return send(res, 200, queue())
+        // "Exportar meus dados": o seu conteúdo num arquivo só. Nunca inclui tokens, segredos nem caminhos do PC.
+        case '/api/exportar': {
+          const id = perfilAtivo()
+          const posts = queue().map(i => ({ titulo: i.title, tipo: i.kind, formato: i.formato || null, legenda: i.caption || '', aprovado: !!i.approved, agendado: i.agendado || null, publicado: i.published ? { quando: i.published.quando || null, link: i.published.link || null } : null }))
+          const pub = publicados().map(x => ({ quando: x.quando || x.publishedAt || null, titulo: x.title || x.titulo || null, link: x.link || x.url || null }))
+          return send(res, 200, { vynco: require('../package.json').version, exportado: new Date().toISOString(), perfil: PERFIS.carregar(id), posts, publicados: pub, rede: REDE.carregar(id), convites: REDE.convites(id), candidaturas: REDE.candidaturas(id) })
+        }
         case '/api/midia': return send(res, 200, { itens: BIBLIOTECA.listar(), limites: BIBLIOTECA.LIMITES })
         case '/api/post': { try { return send(res, 200, POSTS.carregar(u.searchParams.get('id'))) } catch (e) { return send(res, 404, { erro: e.message }) } }
         case '/api/imagem': return send(res, 200, { provedores: IMAGEM.provedores(), uso: IMAGEM.uso(), tarefas: IMAGEM.lista() })
+        case '/api/resultados': return send(res, 200, { itens: require('../engine/resultados.js').lista() })
+        case '/api/ferramentas': return send(res, 200, { ferramentas: require('../engine/ferramentas.js').lista() })
         case '/api/imagem/tarefas': return send(res, 200, { tarefas: IMAGEM.lista(), uso: IMAGEM.uso() })
         case '/api/perfil': {
           const ativo = perfilAtivo(), id = u.searchParams.get('id') || ativo
@@ -498,6 +507,14 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ativo: true, plano })
       }
       case '/api/janela': JANELA = { propria: !!b.propria, quando: new Date().toISOString() }; return send(res, 200, { ok: true })
+      case '/api/agente/testar': { try { return send(res, 200, await AG.testar(String(b.id || ''))) } catch (e) { return send(res, 400, { erro: e.message }) } }
+      // posts antigos importados do Shares.csv (cópia dos dados do LinkedIn): só o texto e a data, no workspace
+      case '/api/perfil/historico': {
+        const posts = (Array.isArray(b.posts) ? b.posts : []).slice(0, 500).map(x => ({ texto: String(x && x.texto || '').slice(0, 3000), quando: String(x && x.quando || '').slice(0, 30) })).filter(x => x.texto.length > 40)
+        const arq = C.ws('perfis', perfilAtivo() + '-historico-linkedin.json'); fs.mkdirSync(path.dirname(arq), { recursive: true }); fs.writeFileSync(arq, JSON.stringify(posts, null, 2), 'utf8')
+        return send(res, 200, { ok: true, n: posts.length })
+      }
+      case '/api/resultados': { try { return send(res, 200, require('../engine/resultados.js').salvar(b)) } catch (e) { return send(res, 400, { erro: e.message }) } }
       case '/api/ia/modelos': { try { return send(res, 200, AG.salvarEscolha(String(b.id || ''), String(b.tipo || ''), b)) } catch (e) { return send(res, 400, { erro: e.message }) } }
       case '/api/atualizacao/baixar': { try { return send(res, 200, await ATUALIZA.baixar()) } catch (e) { return send(res, 400, { erro: e.message }) } }
       case '/api/atualizacao/instalar': { try { return send(res, 200, await ATUALIZA.instalar()) } catch (e) { return send(res, 400, { erro: e.message }) } }
@@ -576,6 +593,10 @@ const server = http.createServer(async (req, res) => {
       }
       case '/api/rede/candidaturas': { try { return send(res, 200, { candidaturas: REDE.anotarCandidatura(perfilAtivo(), b) }) } catch (e) { return send(res, 400, { erro: e.message }) } }
       case '/api/rede/convites': { try { return send(res, 200, { convites: REDE.anotarConvite(perfilAtivo(), b) }) } catch (e) { return send(res, 400, { erro: e.message }) } }
+      case '/api/rede/preparar': {
+        const ag = agenteId(); if (!ag) return send(res, 400, { erro: 'Conecte uma IA em Ajustes antes.' })
+        try { return send(res, 200, REDE.preparar(perfilAtivo(), ag, perguntarComReserva, { id: String(b.id || '') })) } catch (e) { return send(res, 400, { erro: e.message }) }
+      }
       case '/api/rede/buscar': {
         const ag = agenteId(); if (!ag) return send(res, 400, { erro: 'Conecte uma IA em Ajustes antes.' })
         try { return send(res, 200, REDE.buscar(perfilAtivo(), ag, perguntarComReserva, b)) } catch (e) { return send(res, 400, { erro: e.message }) }

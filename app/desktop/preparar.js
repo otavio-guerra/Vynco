@@ -19,3 +19,5 @@ fs.mkdirSync(path.dirname(destino), { recursive: true })
 const igual = fs.existsSync(destino) && fs.statSync(destino).size === fs.statSync(process.execPath).size
 if (!igual) fs.copyFileSync(process.execPath, destino)
 console.log(`vynco-node: Node ${process.version} → ${path.relative(ROOT, destino)}${igual ? ' (já estava)' : ''}`)
+// as ferramentas que vão no pacote (OpenCode, Real-ESRGAN e npm), conferidas pela impressão digital
+execFileSync(process.execPath, [path.join(__dirname, 'ferramentas.js')], { stdio: 'inherit' })

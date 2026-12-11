@@ -3,7 +3,7 @@
   <img src="app/public/marca/vynco-logo-lockup-escuro.svg" alt="Vynco" width="320">
 </picture>
 
-![Beta](https://img.shields.io/badge/status-beta%20test-7FFFD4?style=flat-square&labelColor=0C1220) ![Versão](https://img.shields.io/badge/vers%C3%A3o-0.19.1%20beta-6C63FF?style=flat-square&labelColor=0C1220) ![Windows](https://img.shields.io/badge/Windows-10%20e%2011-F4F5FA?style=flat-square&labelColor=0C1220)
+![Beta](https://img.shields.io/badge/status-beta%20test-7FFFD4?style=flat-square&labelColor=0C1220) ![Versão](https://img.shields.io/badge/vers%C3%A3o-0.20.0%20beta-6C63FF?style=flat-square&labelColor=0C1220) ![Windows](https://img.shields.io/badge/Windows-10%20e%2011-F4F5FA?style=flat-square&labelColor=0C1220)
 
 **Sua carreira em outro nível.** Seus posts no ar, do seu jeito. Nada sai sem você.
 
@@ -34,6 +34,16 @@ O Vynco é um motor de conteúdo para LinkedIn, para qualquer profissão:
 ![Vynco Design System 1.0](docs/img/design-system.png)
 
 <sub>Capturas da demonstração (versão 0.19), com dados de exemplo.</sub>
+
+## Novidades da 0.20
+- **Tudo já vem no instalador.** O OpenCode (IA grátis, sem assinatura), o Real-ESRGAN (melhorar imagens no seu PC, grátis) e o npm (para instalar Codex, Gemini, Copilot e Qwen sem o Node.js) vêm dentro do Vynco. Cada um sai do site oficial, numa versão fixa e conferida pela impressão digital.
+- **Sua IA (Ajustes).** Cartões para escolher a principal e a reserva, com login, "Testar agora" e modelo e esforço dentro de cada cartão. O OpenCode lista os modelos grátis do OpenCode Zen.
+- **Agenda.** Trocar data e hora sem erro, visão da semana e os posts mais fáceis de achar.
+- **Conexões e Vagas.** Funil de candidaturas, filtro por data de publicação, lista e detalhe lado a lado e **Preparar candidatura**: resumo, carta e respostas pela sua IA, para você revisar e copiar.
+- **No ar.** Anote impressões, reações, comentários e compartilhamentos e veja a taxa de interação. Lembrete para repostar daqui a 3 meses, aviso da primeira hora e uma retrospectiva da semana no Início.
+- **Seu tom e referências (Estratégia).** Importe os seus posts antigos (`Shares.csv` da cópia dos seus dados do LinkedIn) para a IA escrever no seu tom, e guarde posts de outras pessoas como referência de estrutura (só estrutura, nunca as frases).
+- **Modo entrevista.** Três perguntas sobre a sua semana viram um pedido para a sua IA, usando só o que você contou.
+- **Visual e uso.** Melhor contraste no tema claro, modo de efeitos leves, som desligado por padrão, menus que fecham ao trocar de tela, ajuda nos campos e "Exportar meus dados" (sem chaves nem senhas).
 
 ## Novidades da 0.19.1
 - **Comentários (Início → Para interagir hoje).**

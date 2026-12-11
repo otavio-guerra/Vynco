@@ -14,16 +14,16 @@ const DIA_NOME = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 function desenharAuto() {
   const box = $('[data-auto]'); if (!box || !AUTO_D) return
   const on = AUTO_D.ativo, p = on ? AUTO_D.aplicado : AUTO_D.plano
-  const nivelTxt = { normal: 'Ritmo normal', economia: 'Economizando', reserva: 'Só a reserva' }[p?.nivel] || ''
-  const linhas = (p?.slots || []).map(sl => `<tr><td>${DIA_NOME[sl.dia]}</td><td><b>${esc(sl.titulo)}</b><small>${esc(FMT_TXT[sl.formato] || sl.formato || '')}</small></td><td>cria ${esc(sl.criar)}</td><td>sai ${esc(sl.publicar)}</td><td><span class="auto-ia${sl.ia === 'reserva' ? ' res' : ''}">${sl.ia === 'reserva' ? 'reserva' : 'principal'}</span></td></tr>`).join('')
+  const nivelTxt = { normal: 'Ritmo normal', economia: 'Ritmo mais leve (economizando)', reserva: 'Só a IA reserva' }[p?.nivel] || ''
+  const linhas = (p?.slots || []).map(sl => `<tr><td>${DIA_NOME[sl.dia]}</td><td><b>${esc(sl.titulo)}</b><small>${esc(FMT_TXT[sl.formato] || sl.formato || '')}</small></td><td>cria ${esc(sl.criar)}</td><td>sai ${esc(sl.publicar)}</td><td><span class="auto-ia${sl.ia === 'reserva' ? ' res' : ''}">${sl.ia === 'reserva' ? 'IA reserva' : 'sua IA'}</span></td></tr>`).join('')
   box.innerHTML = `<header class="ed-box-h"><h3>Modo automático <span class="auto-st${on ? ' on' : ''}">${on ? 'ligado' : 'desligado'}</span></h3>${on ? '<span class="auto-a"><button class="link" type="button" data-auto-refazer>Refazer o plano agora</button><button class="btn sm" type="button" data-auto-off>Desligar</button></span>' : ''}</header>
-    <p class="fine auto-txt">${on ? 'A sua IA cria nos dias abaixo, o Vynco confere e aprova sozinho, e o post entra na agenda.' : 'A sua IA cria, o Vynco confere cada post (arquivo, tamanho da legenda, trechos por preencher e o que você pediu para evitar) e aprova sozinho.'} Cada post entra na agenda com pelo menos ${AUTO_OPC.veto} ${AUTO_OPC.veto === 1 ? 'hora' : 'horas'} para você vetar. O que não passa na conferência fica em Revisar esperando você.</p>
-    ${p?.erro ? `<p class="ini-alerta">${esc(p.erro)}</p>` : `<div class="auto-grid">
+    <p class="auto-resumo">${p?.slots ? `<b>${p.slots.length} ${p.slots.length === 1 ? 'post' : 'posts'} por semana.</b> ` : ''}A sua IA cria, o Vynco confere e agenda. Você tem ${AUTO_OPC.veto} ${AUTO_OPC.veto === 1 ? 'hora' : 'horas'} para vetar cada post, e o que não passar na conferência espera você em Revisar.</p>
+    ${p?.erro ? `<p class="ini-alerta">${esc(p.erro)}</p>` : `<details class="auto-det"><summary>Ver detalhes do plano</summary><p class="fine auto-txt">A conferência olha o arquivo, o tamanho da legenda, trechos por preencher e o que você pediu para evitar.</p><div class="auto-grid">
       <div class="auto-plano"><div class="auto-plano-h"><b>${nivelTxt}${p?.slots ? ` · ${p.slots.length} ${p.slots.length === 1 ? 'post' : 'posts'} por semana` : ''}</b><small>${esc(p?.motivo || '')}</small></div>
         <table class="auto-tab">${linhas}</table></div>
-      <aside class="auto-folga"><b>Folga das suas IAs</b>${LIM?.principal ? `<div class="auto-ia-b"><small>${esc(LIM.principal.nome)} (principal)</small>${barrasUso(LIM.principal)}</div>` : ''}${LIM?.reserva ? `<div class="auto-ia-b"><small>${esc(LIM.reserva.nome)} (reserva)</small>${barrasUso(LIM.reserva)}</div>` : `<p class="uso-nota">Sem IA reserva. <button class="link" type="button" data-view="ajustes">Ligar o Antigravity (grátis)</button> para o plano não parar quando a principal chegar ao limite.</p>`}
-        <p class="uso-nota">O plano é refeito todo dia com o uso de hoje. Com a semana pela metade, ele troca carrossel por texto e passa parte para a reserva.</p></aside>
-    </div>`}
+      <aside class="auto-folga"><b>Quanto ainda dá para usar</b>${LIM?.principal ? `<div class="auto-ia-b"><small>${esc(LIM.principal.nome)} (sua IA)</small>${barrasUso(LIM.principal)}</div>` : ''}${LIM?.reserva ? `<div class="auto-ia-b"><small>${esc(LIM.reserva.nome)} (IA reserva)</small>${barrasUso(LIM.reserva)}</div>` : `<p class="uso-nota">Sem IA reserva. <button class="link" type="button" data-view="ajustes">Ligar o Antigravity (grátis)</button> para o plano não parar quando a principal chegar ao limite.</p>`}
+        <p class="uso-nota">O plano é refeito todo dia com o uso de hoje. Se a sua IA estiver perto do limite, ele troca carrossel por texto e passa parte para a IA reserva.</p></aside>
+    </div></details>`}
     ${on ? '' : `<div class="auto-opc">${AUTO_D.design ? `<label class="ed-switch"><input type="checkbox" data-auto-dui${AUTO_OPC.dailyUi ? ' checked' : ''}><span><b>Incluir o Daily UI</b><small>uma tela por dia útil, criada às 7h30 e publicada às 10h</small></span></label>` : ''}
       <label class="auto-veto"><span>Tempo para vetar</span><select class="sel" data-auto-veto>${[1, 2, 4, 12].map(h => `<option value="${h}"${+AUTO_OPC.veto === h ? ' selected' : ''}>${h} ${h === 1 ? 'hora' : 'horas'}</option>`).join('')}</select></label>
       <button class="btn accent" type="button" data-auto-on>Ligar o modo automático</button></div>`}`
@@ -187,7 +187,7 @@ function desenharRotinas() {
     t = String(t || '')
     if (/no longer supported for Gemini Code Assist|IneligibleTier/i.test(t)) return { t: 'O Gemini grátis foi desligado', d: 'O Google encerrou o plano grátis do Gemini CLI em junho de 2026. Troque a IA reserva para o Antigravity, o substituto grátis.', a: 'ajustes' }
     if (/trusted (directory|folder)|workspace trust/i.test(t)) return { t: 'A IA recusou a pasta do Vynco', d: 'Ela pede para confiar na pasta antes de trabalhar. Sincronize de novo em Ajustes para liberar.', a: 'ajustes' }
-    if (/(hit your|usage|weekly|session|daily).{0,24}limit|rate.?limit|\b429\b|quota|exceeded|resource.?exhausted/i.test(t)) return { t: 'A sua IA chegou ao limite de uso', d: 'Ela volta quando a cota renovar. Com uma IA reserva ligada, o Vynco não para.', a: 'ajustes' }
+    if (/(hit your|usage|weekly|session|daily).{0,24}limit|rate.?limit|\b429\b|quota|exceeded|resource.?exhausted/i.test(t)) return { t: 'A sua IA chegou ao limite de uso', d: 'Ela volta quando o limite renovar. Com uma IA reserva ligada, o Vynco não para.', a: 'ajustes' }
     if (/authenticat|not logged|log ?in required|sign ?in|credential|\b401\b|unauthori[sz]ed/i.test(t)) return { t: 'A sua IA pediu login de novo', d: 'O acesso dela venceu. Entre de novo na conta em Ajustes.', a: 'ajustes' }
     if (/ENOENT|not recognized|não é reconhecido|command not found|não encontrado/i.test(t)) return { t: 'Faltou um programa', d: 'A IA não achou uma ferramenta de que precisa. Sincronize de novo em Ajustes.', a: 'ajustes' }
     if (/timed? ?out|tempo esgotado|ETIMEDOUT|deadline/i.test(t)) return { t: 'Demorou demais', d: 'A criação passou do tempo. Tente de novo; costuma ser instabilidade da IA.', a: 'tentar' }
@@ -261,31 +261,34 @@ const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julh
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const hhmm = d => d.toTimeString().slice(0, 5)
 const hoje0 = () => ymd(new Date())
-let CAL = { ano: new Date().getFullYear(), mes: new Date().getMonth(), dia: hoje0() }, CAL_ROT = [], AG_ABA = 'mes'
+let CAL = { ano: new Date().getFullYear(), mes: new Date().getMonth(), dia: hoje0() }, CAL_ROT = [], AG_ABA = 'mes', CAL_VISAO = store.get('calVisao', 'semana')
 async function carregarCalendario() {
-  try { const [f, r] = await Promise.all([api('/api/queue'), api('/api/runs'), ST ? null : status()]); FILA = f; CAL_ROT = r.rotinas.filter(x => x.agenda?.ativo) } catch (e) { return falha(e) }
+  try { const [f, r] = await Promise.all([api('/api/queue'), api('/api/runs'), ST ? null : status(), carregarResultados()]); FILA = f; CAL_ROT = r.rotinas.filter(x => x.agenda?.ativo) } catch (e) { return falha(e) }
   desenharCalendario(); contarFila(); desenharAgAba()
 }
 function desenharAgAba() {
   const noar = AG_ABA === 'noar', pub = FILA.filter(i => i.published).sort((a, b) => String(b.published.quando || '').localeCompare(String(a.published.quando || '')))
   $$('[data-ag]').forEach(b => b.toggleAttribute('aria-current', b.dataset.ag === AG_ABA))
   const n = $('[data-ag-n]'); n.hidden = !pub.length; n.textContent = pub.length
-  for (const sel of ['.cal-legenda', '.cal-grid', '.cal-nav']) { const el = $('[data-scene=calendario] ' + sel); if (el) el.hidden = noar }
+  for (const sel of ['.cal-legenda', '.cal-grid', '.cal-nav', '.cal-filtros']) { const el = $('[data-scene=calendario] ' + sel); if (el) el.hidden = noar }
   const box = $('[data-ag-noar]'); box.hidden = !noar
-  if (noar) box.innerHTML = pub.length ? `<p class="fine noar-nota">O LinkedIn não deixa apps lerem curtidas, comentários ou alcance. Aqui fica o que saiu, quando e o link para ver no LinkedIn.</p>` + pub.map(i => `<article class="noar-it glass"><div class="noar-capa">${capa(i)}</div><span><b>${esc(i.title)}</b><small>${FMT_TXT[i.formato] || ''} · publicado ${i.published.quando ? new Date(i.published.quando).toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' }) : ''}</small></span>${i.published.link ? `<a class="btn sm" href="${esc(urlOk(i.published.link))}" target="_blank" rel="noopener">Ver no LinkedIn ↗</a>` : ''}</article>`).join('')
+  if (noar) box.innerHTML = pub.length ? `<p class="fine noar-nota">O LinkedIn não deixa apps lerem curtidas, comentários ou alcance. Abra o post, veja os números e anote aqui: assim o Vynco mostra o que funciona melhor.</p>${resumoResultados(pub)}` + pub.map(i => `<article class="noar-it glass"><div class="noar-capa">${capa(i)}</div><span><b>${esc(i.title)}</b><small>${FMT_TXT[i.formato] || ''} · publicado ${i.published.quando ? new Date(i.published.quando).toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' }) : ''}</small></span>${i.published.link ? `<a class="btn sm" href="${esc(urlOk(i.published.link))}" target="_blank" rel="noopener">Ver no LinkedIn ↗</a>` : ''}${blocoResultado(i)}</article>`).join('')
     : `<div class="empty"><h3>Nada publicado ainda.</h3><p>Quando um post for ao ar, ele aparece aqui com a data e o link.</p><div class="cta small"><button class="btn sm accent" data-view="fila">Ir para Revisar</button></div></div>`
   if (noar) $('[data-cal-titulo]').textContent = 'No ar.'
   $('[data-cal-sub]').textContent = noar ? (pub.length ? `${pub.length} ${pub.length === 1 ? 'post publicado' : 'posts publicados'} pelo Vynco.` : 'O que foi ao ar aparece aqui.') : $('[data-cal-sub]').textContent
 }
 $('[data-ag-abas]')?.addEventListener('click', e => { const b = e.target.closest('[data-ag]'); if (!b) return; AG_ABA = b.dataset.ag; Som.tique(); if (AG_ABA === 'mes') desenharCalendario(); desenharAgAba() })
+let CAL_F = { estado: '', formato: '' }
+const passaFiltro = i => (!CAL_F.formato || i.formato === CAL_F.formato) && (!CAL_F.estado || tipoEv(i)[0] === CAL_F.estado)
 function eventos(ds) {
   const ev = []
   for (const i of FILA) {
+    if (!passaFiltro(i)) continue
     if (i.published?.quando && ymd(new Date(i.published.quando)) === ds) ev.push({ t: 'pub', i, hora: hhmm(new Date(i.published.quando)) })
     else if (i.agendado && ymd(new Date(i.agendado)) === ds) ev.push({ t: 'ag', i, hora: hhmm(new Date(i.agendado)) })
   }
   const dow = new Date(ds + 'T12:00').getDay()
-  if (ds >= hoje0()) for (const r of CAL_ROT) if (r.agenda.dias.includes(dow) && !(ds === hoje0() && r.agenda.ultima === ds)) ev.push({ t: 'rot', r, hora: r.agenda.hora || '08:00' })
+  if (store.get('calRot', '1') === '1' && !CAL_F.estado && !CAL_F.formato && ds >= hoje0() && ds <= ymd(new Date(Date.now() + 14 * 864e5))) for (const r of CAL_ROT) if (r.agenda.dias.includes(dow) && !(ds === hoje0() && r.agenda.ultima === ds)) ev.push({ t: 'rot', r, hora: r.agenda.hora || '08:00' })
   return ev.sort((a, b) => a.hora.localeCompare(b.hora))
 }
 const chaveIt = i => `${i.kind}:${i.id}`
@@ -302,10 +305,18 @@ function desenharCalendario() {
     if (k === 35 && fora) break   // não desenha a 6ª semana quando ela é toda do mês seguinte
     h += `<div class="cal-d${[0, 6].includes(d.getDay()) ? ' fds' : ''}${ev.length ? ' tem' : ''}${ev.length === 1 ? ' um' : ''}${fora ? ' fora' : ''}${ds === hoje ? ' hoje' : ''}${ds === CAL.dia ? ' sel' : ''}${ds < hoje ? ' passado' : ''}" role="gridcell" tabindex="${ds === CAL.dia ? 0 : -1}" data-dia="${ds}" aria-label="${d.getDate()} de ${MESES[d.getMonth()]}: ${ev.length ? ev.length + (ev.length === 1 ? ' item' : ' itens') : 'vazio'}">
       <span class="cal-n">${d.getDate()}</span>
-      ${ev.slice(0, 3).map(e => `<span class="cal-ev ${e.t}"${e.t === 'ag' ? ` draggable="true" data-arrasta="${esc(chaveIt(e.i))}"` : ''} ${e.i ? `data-ev-k="${esc(chaveIt(e.i))}"` : `data-ev-rot="${esc(e.r.id)}"`} data-ev-hora="${e.hora}" data-ev-dia="${ds}"><i>${e.hora}</i>${esc(e.i ? e.i.title : e.r.titulo)}</span>`).join('')}
+      ${ev.length === 1 && ev[0].i ? `<span class="cal-d-capa" aria-hidden="true">${capa(ev[0].i)}</span>` : ''}
+      ${ev.slice(0, 3).map(e => `<span class="cal-ev ${e.t}${e.t === 'ag' && !e.i.approved ? ' falta' : ''}"${e.t === 'ag' ? ` draggable="true" data-arrasta="${esc(chaveIt(e.i))}"` : ''} ${e.i ? `data-ev-k="${esc(chaveIt(e.i))}"` : `data-ev-rot="${esc(e.r.id)}"`} data-ev-hora="${e.hora}" data-ev-dia="${ds}"><i>${e.hora}</i>${esc(e.i ? e.i.title : e.r.titulo)}</span>`).join('')}
       ${ev.length > 3 ? `<span class="cal-mais">+${ev.length - 3}</span>` : ''}</div>`
   }
-  $('[data-cal-mes]').innerHTML = h
+  const caixa = $('[data-cal-mes]'); caixa.dataset.visao = CAL_VISAO
+  caixa.setAttribute('role', CAL_VISAO === 'lista' ? 'list' : 'grid')
+  caixa.innerHTML = CAL_VISAO === 'semana' ? htmlSemana() : CAL_VISAO === 'lista' ? htmlLista() : h
+  $$('[data-cal-visao] button').forEach(x => x.classList.toggle('on', x.dataset.v === CAL_VISAO))
+  $$('[data-cal="ant"], [data-cal="prox"]').forEach(x => { x.hidden = CAL_VISAO === 'lista'; x.setAttribute('aria-label', (x.dataset.cal === 'ant' ? 'Anterior' : 'Próximo') + (CAL_VISAO === 'semana' ? ' (semana)' : ' (mês)')) })
+  if (CAL_VISAO !== 'mes') tituloVisao()
+  const rc = $('[data-cal-rot]'); if (rc) rc.checked = store.get('calRot', '1') === '1'
+  desenharFiltrosCal()
   desenharDia(); desenharCalAvisos()
   const sem = semData()
   $('[data-cal-nsem]').textContent = sem.length || ''
@@ -322,7 +333,7 @@ function calPop(el) {
   const tipo = i ? (i.published ? ['pub', 'No ar'] : i.approved ? ['ag', 'Agendado · sai sozinho'] : ['falta', 'Agendado · falta aprovar']) : ['rot', 'A sua IA vai criar']
   const leg = i ? (i.caption || '').split('\n').filter(x => x.trim()) : []
   const p = document.createElement('div'); p.className = 'cal-pop'; p.setAttribute('role', 'tooltip')
-  p.innerHTML = i ? `<div class="cal-pop-capa">${capa(i)}</div><div class="cal-pop-c"><span class="cal-pop-t ${tipo[0]}">${tipo[1]}</span><b>${esc(leg[0] || i.title)}</b><small>${esc(quando)} · ${esc(FMT_TXT[i.formato] || i.formato || '')}</small>${leg[1] ? `<p>${esc(leg.slice(1).join(' ').slice(0, 120))}${leg.slice(1).join(' ').length > 120 ? '…' : ''}</p>` : ''}<span class="cal-pop-a">Clique para abrir o dia</span></div>`
+  p.innerHTML = i ? `<div class="cal-pop-capa">${capa(i)}</div><div class="cal-pop-c"><span class="cal-pop-t ${tipo[0]}">${tipo[1]}</span><b>${esc(leg[0] || i.title)}</b><small>${esc(quando)} · ${esc(FMT_TXT[i.formato] || i.formato || '')}</small>${leg[1] ? `<p>${esc(leg.slice(1).join(' ').slice(0, 120))}${leg.slice(1).join(' ').length > 120 ? '…' : ''}</p>` : ''}<span class="cal-pop-a">Clique para ver o post</span></div>`
     : `<div class="cal-pop-capa rot">${wire(rot.formato === 'imagem' ? 'gif' : rot.formato || 'texto')}</div><div class="cal-pop-c"><span class="cal-pop-t rot">${tipo[1]}</span><b>${esc(rot.titulo)}</b><small>${esc(quando)}</small><p>Ela cria o post nesse horário e manda para Revisar${rot.agenda?.auto ? '; no modo automático, o Vynco confere e agenda' : ''}.</p></div>`
   document.body.appendChild(p); CAL_POP = p
   const r = el.getBoundingClientRect(), pr = p.getBoundingClientRect()
@@ -338,20 +349,26 @@ function desenharDia() {
   $('[data-cal-dia]').innerHTML = `<header class="ed-box-h"><h3>${d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</h3>${ds === hoje0() ? '<span class="tag">hoje</span>' : ''}</header>
     <div class="cal-lista">${ev.length ? ev.map(e => e.t === 'rot'
       ? `<div class="cal-li rot"><i>${e.hora}</i><span><b>${esc(e.r.titulo)}</b><small>a sua IA cria e manda para Revisar</small></span><button class="link" data-view="rotinas">Ajustar</button></div>`
-      : `<div class="cal-li ${e.t}"><i>${e.hora}</i><span><b>${esc(e.i.title)}</b><small>${e.t === 'pub' ? 'no ar' : e.i.approved ? 'agendado · sai sozinho' : 'agendado · falta aprovar'}</small></span>
-          ${e.t === 'pub' ? `<a class="link" href="${esc(urlOk(e.i.published.link))}" target="_blank" rel="noopener">Ver ↗</a>` : `<span class="cal-li-a"><input type="time" value="${e.hora}" data-cal-hora="${esc(chaveIt(e.i))}" aria-label="Horário"><button class="link" data-cal-fila="${esc(chaveIt(e.i))}">Abrir</button><button class="link soft" data-cal-tirar="${esc(chaveIt(e.i))}">Tirar</button></span>`}</div>`).join('')
+      : `<div class="cal-li ${e.t}${e.t === 'ag' && !e.i.approved ? ' falta' : ''}"><i>${e.hora}</i><span><b>${esc(e.i.title)}</b><small>${e.t === 'pub' ? 'no ar' : e.i.approved ? 'agendado · sai sozinho' : 'agendado · falta aprovar'}</small></span>
+          ${e.t === 'pub' ? `<a class="link" href="${esc(urlOk(e.i.published.link))}" target="_blank" rel="noopener">Ver ↗</a>` : `<span class="cal-li-a"><input type="time" value="${e.hora}" data-cal-hora="${esc(chaveIt(e.i))}" aria-label="Horário"><button class="link" data-cal-fila="${esc(chaveIt(e.i))}">Ver</button><button class="link soft" data-cal-tirar="${esc(chaveIt(e.i))}">Tirar</button></span>`}</div>`).join('')
       : `<p class="fine">${passado ? 'Nada neste dia.' : 'Dia livre.'}</p>`}</div>
-    ${!passado && sem.length ? `<div class="cal-add"><select data-cal-add aria-label="Post para agendar">${sem.map(i => `<option value="${esc(chaveIt(i))}">${esc(i.title)}${i.approved ? '' : ' (falta aprovar)'}</option>`).join('')}</select><input type="time" data-cal-add-hora value="${store.get('hora', '09:00')}" aria-label="Horário"><button class="btn sm accent" data-cal-agendar>Agendar</button></div>` : ''}`
+    ${!passado && sem.length ? `<div class="cal-add"><select data-cal-add aria-label="Post para agendar">${sem.map(i => `<option value="${esc(chaveIt(i))}">${esc(i.title)}${i.approved ? '' : ' (falta aprovar)'}</option>`).join('')}</select><input type="time" data-cal-add-hora value="${horaSugerida()}" aria-label="Horário" title="O horário que você mais usa"><button class="btn sm accent" data-cal-agendar>Agendar</button></div>` : ''}`
 }
 const itemDe = k => FILA.find(i => chaveIt(i) === k)
 // agenda um post num dia e hora; se ainda não estiver aprovado, pergunta se pode aprovar junto (só sai no horário o que você aprovou)
+let agendando = false
 async function agendarItem(k, ds, hora) {
-  const i = itemDe(k); if (!i) return
+  const i = itemDe(k); if (!i || agendando) return
   if (ds < hoje0()) return pill('Esse dia já passou', 'Escolha hoje ou um dia futuro.', 'var(--amber)')
   hora = hora || (i.agendado ? hhmm(new Date(i.agendado)) : store.get('hora', '09:00'))
   let q = new Date(`${ds}T${hora}`)
-  if (q < new Date()) { q = new Date(Date.now() + 36e5); q.setMinutes(0, 0, 0) }
+  agendando = true
   try {
+    if (q < new Date()) {
+      const novo = new Date(Date.now() + 36e5); novo.setMinutes(0, 0, 0)
+      if (!(await confirmar('Esse horário já passou', `${hora} de hoje já foi. Agendar para as ${hhmm(novo)}?`, `Agendar às ${hhmm(novo)}`))) return desenharDia()
+      q = novo
+    }
     if (!i.approved) {
       if (!(await confirmar('Aprovar e agendar?', `"${i.title}" só vai ao ar sozinho se estiver aprovado. Olhe a prévia em Revisar se ainda não leu.`, 'Aprovar e agendar'))) return
       await api('/api/approve', { kind: i.kind, id: i.id })
@@ -360,11 +377,13 @@ async function agendarItem(k, ds, hora) {
     store.set('hora', hhmm(q)); Som.liga()
     pill('Agendado', `${i.title} · ${q.toLocaleString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`, 'var(--green)')
     CAL.dia = ymd(q); await (atual?.dataset.scene === 'calendario' ? carregarCalendario() : carregarFila())
-  } catch (e) { falha(e) }
+  } catch (e) { falha(e) } finally { agendando = false }
 }
 async function tirarDaAgenda(k) {
   const i = itemDe(k); if (!i) return
-  try { await api('/api/agendar', { kind: i.kind, id: i.id, quando: null }); Som.desliga(); pill('Fora da agenda', i.title, 'var(--amber)'); await (atual?.dataset.scene === 'calendario' ? carregarCalendario() : carregarFila()) } catch (e) { falha(e) }
+  const antes = i.agendado, recarregar = () => (atual?.dataset.scene === 'calendario' ? carregarCalendario() : carregarFila())
+  const voltar = async () => { try { await api('/api/agendar', { kind: i.kind, id: i.id, quando: antes }); pill('De volta na agenda', i.title); await recarregar() } catch (e) { falha(e) } }
+  try { await api('/api/agendar', { kind: i.kind, id: i.id, quando: null }); Som.desliga(); pill('Fora da agenda', i.title, 'var(--amber)', antes && new Date(antes) > new Date() ? { rotulo: 'Desfazer', fn: voltar } : null); await (atual?.dataset.scene === 'calendario' ? carregarCalendario() : carregarFila()) } catch (e) { falha(e) }
 }
 function abrirNaFila(k) {
   const i = itemDe(k); if (!i) return
@@ -375,18 +394,23 @@ function abrirNaFila(k) {
 }
 const cal = $('[data-scene=calendario]')
 cal.addEventListener('click', e => {
+  const vis = e.target.closest('[data-cal-visao] button'); if (vis) { CAL_VISAO = vis.dataset.v; store.set('calVisao', CAL_VISAO); Som.tique(); return desenharCalendario() }
+  const aqui = e.target.closest('[data-cal-aqui]'); if (aqui) { CAL.dia = aqui.dataset.calAqui; desenharCalendario(); return setTimeout(() => { const alvo = $('[data-cal-dia] .vsel-b') || $('[data-cal-add]'); alvo?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); alvo ? alvo.focus() : pill('Nada sem data para agendar', 'Peça um post novo em Criar.', 'var(--amber)') }, 60) }
+  const ev = e.target.closest('[data-ev-k]'); if (ev) { if (ev.dataset.evDia) CAL.dia = ev.dataset.evDia; return abrirPainel(ev.dataset.evK) }
   const b = e.target.closest('[data-cal], [data-cal-tirar], [data-cal-fila], [data-cal-agendar]')
-  if (b?.dataset.cal) { const m = b.dataset.cal; if (m === 'hoje') { const n = new Date(); CAL = { ano: n.getFullYear(), mes: n.getMonth(), dia: hoje0() } } else { const n = new Date(CAL.ano, CAL.mes + (m === 'prox' ? 1 : -1), 1); CAL.ano = n.getFullYear(); CAL.mes = n.getMonth() } Som.tique(); return desenharCalendario() }
+  if (b?.dataset.cal) { const m = b.dataset.cal; if (m === 'hoje') { const n = new Date(); CAL = { ano: n.getFullYear(), mes: n.getMonth(), dia: hoje0() } } else if (CAL_VISAO === 'semana') { const n = new Date(CAL.dia + 'T12:00'); n.setDate(n.getDate() + (m === 'prox' ? 7 : -7)); CAL = { ano: n.getFullYear(), mes: n.getMonth(), dia: ymd(n) } } else { const n = new Date(CAL.ano, CAL.mes + (m === 'prox' ? 1 : -1), 1); CAL.ano = n.getFullYear(); CAL.mes = n.getMonth() } Som.tique(); return desenharCalendario() }
   if (b?.dataset.calTirar) return tirarDaAgenda(b.dataset.calTirar)
-  if (b?.dataset.calFila) return abrirNaFila(b.dataset.calFila)
+  if (b?.dataset.calFila) return abrirPainel(b.dataset.calFila)
   if (b?.matches('[data-cal-agendar]')) return agendarItem($('[data-cal-add]').value, CAL.dia, $('[data-cal-add-hora]').value)
   const d = e.target.closest('[data-dia]')
   if (d) { CAL.dia = d.dataset.dia; Som.tique(); $$('.cal-d', cal).forEach(x => { x.classList.toggle('sel', x === d); x.tabIndex = x === d ? 0 : -1 }); desenharDia() }
 })
-cal.addEventListener('change', e => { const t = e.target.closest('[data-cal-hora]'); if (t && t.value) agendarItem(t.dataset.calHora, CAL.dia, t.value) })
+// a hora só salva ao sair do campo ou com Enter: salvar a cada tecla redesenhava a lista no meio da digitação ("1" virava 01:00)
+cal.addEventListener('focusout', e => { const t = e.target.closest?.('[data-cal-hora]'); if (t && t.value && t.value !== t.defaultValue) agendarItem(t.dataset.calHora, CAL.dia, t.value) })
+cal.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('[data-cal-hora]')) { e.preventDefault(); e.target.blur() } })
 // teclado: setas andam pelos dias
 cal.addEventListener('keydown', e => {
-  const d = e.target.closest('[data-dia]'); if (!d) return
+  const d = e.target.closest('[data-dia]'); if (!d || (e.target !== d && e.target.closest('button, input, select, a'))) return
   const passo = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return d.click() }
   if (!passo) return
@@ -400,6 +424,109 @@ cal.addEventListener('dragstart', e => { const a = e.target.closest('[data-arras
 cal.addEventListener('dragend', e => { e.target.closest('[data-arrasta]')?.classList.remove('arrastando'); $$('.cal-d.alvo', cal).forEach(x => x.classList.remove('alvo')) })
 cal.addEventListener('dragover', e => { const d = e.target.closest('[data-dia]'); if (!d || d.dataset.dia < hoje0()) return; e.preventDefault(); $$('.cal-d.alvo', cal).forEach(x => x !== d && x.classList.remove('alvo')); d.classList.add('alvo') })
 cal.addEventListener('drop', e => { const d = e.target.closest('[data-dia]'); if (!d) return; e.preventDefault(); d.classList.remove('alvo'); const k = e.dataTransfer.getData('text/plain'); if (k) agendarItem(k, d.dataset.dia) })
+
+// ---------------------------------------------------------------- Agenda: visões Semana e Lista e o painel do post
+const tipoEv = i => i.published ? ['pub', 'No ar'] : i.agendado ? (i.approved ? ['ag', 'Agendado'] : ['falta', 'Falta aprovar']) : i.approved ? ['ok', 'Aprovado, sem data'] : ['falta', 'Esperando você']
+// o horário que você mais usa nos posts agendados e publicados (sem histórico: o último que você escolheu)
+function horaSugerida() {
+  const c = {}
+  for (const i of FILA) { const q = i.published?.quando || i.agendado; if (q) { const h = hhmm(new Date(q)); c[h] = (c[h] || 0) + 1 } }
+  const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0]
+  return top && top[1] > 1 ? top[0] : store.get('hora', '09:00')
+}
+function desenharFiltrosCal() {
+  const box = $('[data-cal-filtros]'); if (!box) return
+  const fmts = [...new Set(FILA.filter(i => i.agendado || i.published).map(i => i.formato).filter(Boolean))]
+  const est = [['', 'Todos'], ['ag', 'Agendados'], ['falta', 'Falta aprovar'], ['pub', 'No ar']]
+  box.innerHTML = `<div class="chips" role="group" aria-label="Filtrar por estado">${est.map(([v, t]) => `<button type="button" data-cf-estado="${v}" class="${CAL_F.estado === v ? 'on' : ''}">${t}</button>`).join('')}</div>`
+    + (fmts.length > 1 ? `<select class="sel" data-cf-formato aria-label="Filtrar por formato"><option value="">Todos os formatos</option>${fmts.map(f => `<option value="${esc(f)}"${CAL_F.formato === f ? ' selected' : ''}>${esc(FMT_TXT[f] || f)}</option>`).join('')}</select>` : '')
+    + (CAL_F.estado || CAL_F.formato ? '<button type="button" class="link soft" data-cf-limpar>Limpar filtros</button><span class="fine">rotinas escondidas enquanto filtra</span>' : '')
+}
+document.addEventListener('click', e => {
+  const b = e.target instanceof Element && e.target.closest('[data-cf-estado], [data-cf-limpar]'); if (!b) return
+  if (b.dataset.cfLimpar != null) CAL_F = { estado: '', formato: '' }; else CAL_F.estado = b.dataset.cfEstado
+  Som.tique(); desenharCalendario()
+})
+document.addEventListener('change', e => { if (e.target instanceof Element && e.target.matches('[data-cf-formato]')) { CAL_F.formato = e.target.value; desenharCalendario() } })
+const iniSemana = ds => { const d = new Date(ds + 'T12:00'); d.setDate(d.getDate() - d.getDay()); return d }
+function tituloVisao() {
+  if (CAL_VISAO === 'lista') { $('[data-cal-titulo]').innerHTML = 'Próximos 30 dias'; $('[data-cal-sub]').textContent = 'Tudo o que vai ao ar, um post por linha. Clique num post para ver a prévia.'; return }
+  const a = iniSemana(CAL.dia), b = new Date(a); b.setDate(a.getDate() + 6)
+  $('[data-cal-titulo]').innerHTML = `Semana de ${a.getDate()}${a.getMonth() !== b.getMonth() ? ' de ' + MESES[a.getMonth()] : ''} a ${b.getDate()} de ${MESES[b.getMonth()]}`
+  let n = 0; for (let k = 0; k < 7; k++) { const d = new Date(a); d.setDate(a.getDate() + k); n += eventos(ymd(d)).filter(e => e.i).length }
+  $('[data-cal-sub]').textContent = n ? `${n} ${n === 1 ? 'post' : 'posts'} nesta semana. Clique num post para ver a prévia; arraste de "Sem data" para um dia.` : 'Semana livre. Arraste um post de "Sem data" para um dia ou use o "+".'
+}
+function cartaoSemana(e, ds) {
+  if (!e.i) return `<div class="sem-card rot"><span class="sem-t"><i>${e.hora}</i><b>${esc(e.r.titulo)}</b><small>a IA vai criar</small></span></div>`
+  const [t, rot] = tipoEv(e.i), k = esc(chaveIt(e.i))
+  return `<button type="button" class="sem-card ${e.t}${t === 'falta' ? ' falta' : ''}" data-ev-k="${k}" data-ev-dia="${ds}" data-ev-hora="${e.hora}"${e.t === 'ag' ? ` draggable="true" data-arrasta="${k}"` : ''} aria-label="${esc(e.i.title)}, ${e.hora}, ${rot}">
+    <span class="sem-capa">${capa(e.i)}</span><span class="sem-t"><i>${e.hora}</i><b>${esc(e.i.title)}</b><small class="${t}">${rot}</small></span></button>`
+}
+function htmlSemana() {
+  const a = iniSemana(CAL.dia), hoje = hoje0()
+  let h = ''
+  for (let k = 0; k < 7; k++) {
+    const d = new Date(a); d.setDate(a.getDate() + k); const ds = ymd(d), ev = eventos(ds), futuro = ds >= hoje
+    h += `<div class="sem-col${ds === hoje ? ' hoje' : ''}${ds === CAL.dia ? ' sel' : ''}${ds < hoje ? ' passado' : ''}" role="gridcell" tabindex="${ds === CAL.dia ? 0 : -1}" data-dia="${ds}" aria-label="${DIAS_N[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}: ${ev.length ? ev.length + (ev.length === 1 ? ' item' : ' itens') : 'vazio'}">
+      <header class="sem-h"><small>${DIAS_N[d.getDay()]}</small><b>${d.getDate()}</b></header>
+      <div class="sem-evs">${ev.map(e => cartaoSemana(e, ds)).join('')}</div>
+      ${futuro && !ev.some(e => e.i) ? `<p class="sem-livre">Dia livre<br><small>sugestão: ${horaSugerida()}</small></p>` : ''}
+      ${futuro ? `<button type="button" class="sem-mais" data-cal-aqui="${ds}" aria-label="Agendar um post em ${d.getDate()} de ${MESES[d.getMonth()]}">+${ev.length ? '' : ' Agendar aqui'}</button>` : ''}</div>`
+  }
+  return h
+}
+function htmlLista() {
+  const hoje = new Date(); let h = ''
+  for (let k = 0; k <= 30; k++) {
+    const d = new Date(hoje); d.setDate(hoje.getDate() + k); const ds = ymd(d), ev = eventos(ds)
+    if (!ev.length) continue
+    h += `<section class="li-dia" data-dia="${ds}" role="listitem"><h4>${k === 0 ? 'Hoje, ' : k === 1 ? 'Amanhã, ' : ''}${d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</h4>
+      ${ev.map(e => {
+        if (!e.i) return `<div class="li-row rot"><span class="li-capa">${wire(e.r.formato === 'imagem' ? 'gif' : e.r.formato || 'texto')}</span><span class="li-c"><b>${esc(e.r.titulo)}</b><p>A sua IA cria este post e manda para Revisar.</p></span><span class="li-q"><b>${e.hora}</b><small class="rot">a IA vai criar</small></span></div>`
+        const [t, rot] = tipoEv(e.i), leg = (e.i.caption || '').split('\n').filter(x => x.trim()).join(' ')
+        return `<button type="button" class="li-row ${e.t}" data-ev-k="${esc(chaveIt(e.i))}" data-ev-dia="${ds}"><span class="li-capa">${capa(e.i)}</span><span class="li-c"><b>${esc(e.i.title)}</b><p>${esc(leg || 'Sem legenda.')}</p></span><span class="li-q"><b>${e.hora}</b><small class="${t}">${rot}</small><small>${esc(FMT_TXT[e.i.formato] || '')}</small></span></button>`
+      }).join('')}</section>`
+  }
+  return h || `<div class="empty"><h3>Nada nos próximos 30 dias.</h3><p>Arraste um post de "Sem data" para um dia na visão Semana ou Mês.</p></div>`
+}
+// painel do post: prévia, legenda inteira, dia e hora, e as ações, sem sair da Agenda
+let CP = null
+function calPainelFechar() { if (!CP) return; CP.el.remove(); CP.volta?.focus?.(); CP = null }
+function abrirPainel(k) {
+  const i = itemDe(k); if (!i) return
+  calPopFechar()
+  const volta = CP?.volta || document.activeElement; if (CP) CP.el.remove()
+  const [t, rot] = tipoEv(i), q = i.agendado ? new Date(i.agendado) : null
+  const quandoTxt = i.published?.quando ? new Date(i.published.quando).toLocaleString('pt-BR', { dateStyle: 'medium', timeStyle: 'short' }) : q ? q.toLocaleString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'sem data'
+  const base = q || new Date(CAL.dia + 'T' + store.get('hora', '09:00'))
+  const el = document.createElement('aside'); el.className = 'cal-painel glass'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Post: ' + i.title)
+  el.innerHTML = `<header class="cp-h"><span class="cal-pop-t ${t}">${rot}</span><button type="button" class="ic-btn" data-cp="fechar" aria-label="Fechar">×</button></header>
+    <h3>${esc(i.title)}</h3>
+    <div class="cp-feed">${cartaoFeed(i, { aberto: true, quandoTxt })}</div>
+    ${i.published ? '' : `<div class="cp-quando"><label><span>Dia</span><input type="date" data-cp-dia value="${ymd(base)}" min="${hoje0()}"></label><label><span>Hora</span><input type="time" data-cp-hora value="${hhmm(base)}"></label><button type="button" class="btn sm" data-cp="salvar">${i.agendado ? 'Mudar a data' : 'Agendar'}</button></div>`}
+    <div class="cp-a">
+      ${!i.published && !i.approved ? '<button type="button" class="btn sm accent" data-cp="aprovar">Aprovar</button>' : ''}
+      ${i.kind === 'avulsos' && i.pasta && !i.published ? '<button type="button" class="btn sm" data-cp="editar">Editar</button>' : ''}
+      ${i.published ? (i.published.link ? `<a class="btn sm" href="${esc(urlOk(i.published.link))}" target="_blank" rel="noopener">Ver no LinkedIn ↗</a>` : '') : '<button type="button" class="btn sm" data-cp="revisar">Abrir em Revisar</button>'}
+      ${i.agendado && !i.published ? '<button type="button" class="link soft" data-cp="tirar">Tirar da agenda</button>' : ''}
+    </div>`
+  document.body.appendChild(el); CP = { el, k, volta }
+  $('[data-cp="fechar"]', el).focus()
+}
+document.addEventListener('click', async e => {
+  if (!CP) return
+  const b = e.target instanceof Element && e.target.closest('[data-cp]')
+  if (!b) { if (e.target instanceof Element && !e.target.closest('.cal-painel, [data-ev-k], [data-cal-fila], dialog, .vsel-lista, #pill')) calPainelFechar(); return }
+  const k = CP.k, i = itemDe(k), acao = b.dataset.cp
+  if (acao === 'fechar') return calPainelFechar()
+  if (acao === 'editar') { calPainelFechar(); return abrirEditor({ id: i.id }) }
+  if (acao === 'revisar') { calPainelFechar(); return abrirNaFila(k) }
+  if (acao === 'tirar') { calPainelFechar(); return tirarDaAgenda(k) }
+  if (acao === 'aprovar') { try { await api('/api/approve', { kind: i.kind, id: i.id }); Som.liga(); pill('Aprovado', i.title, 'var(--green)'); await carregarCalendario(); abrirPainel(k) } catch (err) { falha(err) } return }
+  if (acao === 'salvar') { const dia = $('[data-cp-dia]', CP.el).value, hora = $('[data-cp-hora]', CP.el).value; if (!dia || !hora) return pill('Escolha o dia e a hora', '', 'var(--amber)'); await agendarItem(k, dia, hora); if (CP) abrirPainel(k) }
+})
+document.addEventListener('keydown', e => { if (CP && e.key === 'Escape' && !$('dialog[open]')) { e.preventDefault(); calPainelFechar() } })
+$('[data-cal-rot]')?.addEventListener('change', e => { store.set('calRot', e.target.checked ? '1' : '0'); Som.tique(); desenharCalendario() })
 
 // ---------------------------------------------------------------- menu da conta (Ajustes mora aqui)
 function desenharMenuConta() {
@@ -511,8 +638,8 @@ function desenharAjustes() {
   $('[data-conn=agente] [data-conn-ic]').innerHTML = glifo(a ? a.id : '?')
   $('[data-conn=agente] [data-conn-n]').textContent = a ? `${a.nome} · ${a.via}` : 'IA'
   linha('agente', a && a.conectado ? 'var(--green)' : 'var(--amber)', a ? (a.conectado ? `${a.conta || 'conectado'}${a.sincronizado ? ' · sincronizado em ' + quando(Date.parse(a.sincronizado)) : ' · falta sincronizar'}` : 'Falta entrar na conta') : 'Nenhuma IA escolhida.',
-    `${a ? '<button class="btn sm" data-act="sync-again">Sincronizar de novo</button>' : ''}<button class="${a ? 'link' : 'btn sm accent'}" data-goscene="agente">${a ? 'Trocar' : 'Escolher'}</button>`)
-  desenharReserva(); desenharStandby(); carregarModelos(); carregarAtualizacao()
+    `${a ? '<button class="btn sm" data-act="sync-again">Sincronizar de novo</button>' : ''}${a ? '' : '<button class="btn sm accent" data-goscene="agente">Escolher</button>'}`)
+  desenharReserva(); desenharStandby(); carregarModelos(); carregarAtualizacao(); carregarCartoesIA(); carregarFerramentas()
   const dok = d.mcpOk
   linha('desigma', dok ? (d.registered ? 'var(--green)' : 'var(--amber)') : 'var(--faint)', dok ? (d.registered ? 'Ligado à sua IA: cada peça vira um quadro editável.' : 'Encontrado. Sincronize para ligar à sua IA.') : 'Não encontrado neste computador. É opcional.',
     dok ? '' : '<a class="link" href="https://github.com/deepfounder-ai/desigma/releases" target="_blank" rel="noopener">Baixar</a>')
@@ -526,12 +653,13 @@ function desenharReserva() { comCodigo(desenharReserva0) }
 function desenharReserva0() {
   if (!ST) return
   const r = ST.reserva, x = LIM?.reserva, row = $('[data-conn=reserva]'); if (!row) return
+  row.hidden = !(r && r.id === 'gemini') && !RES_ON
   $('[data-res-ic]', row).innerHTML = glifo(r ? r.id : 'antigravity')
   const GRATIS = ST.agente?.id === 'antigravity' ? 'claude' : 'antigravity', velho = r && r.id === 'gemini'
   $('[data-res-n]', row).innerHTML = r ? `IA reserva · ${esc(r.nome)}` : 'IA reserva <small class="opt">recomendado</small>'
   $('.c-ic', row).style.setProperty('--c', r ? (r.conectado ? 'var(--green)' : 'var(--amber)') : 'var(--faint)')
-  $('[data-conn-t]', row).innerHTML = r ? (r.conectado ? `Se a principal chegar ao limite ou falhar, o ${esc(r.nome)} cria no lugar. O post vai para Revisar como sempre.${r.sincronizado ? '' : ' Falta sincronizar.'}` : `Falta entrar na conta do ${esc(r.nome)}.`) + (x ? `<span class="uso-mini">${barrasUso(x)}</span>` : '')
-    : 'Quando a sua IA chega ao limite de uso, o Vynco não cria nada. Com uma reserva, outra IA assume. O Antigravity, do Google, é grátis com uma conta Google (cota semanal).'
+  $('[data-conn-t]', row).innerHTML = r ? (r.conectado ? `Se a principal chegar ao limite ou falhar, o ${esc(r.nome)} cria no lugar. O post vai para Revisar como sempre.${r.sincronizado ? '' : ' Falta sincronizar <button class="ajuda" type="button" data-ajuda="Sincronizar é mandar para a IA as regras e as skills do Vynco, para ela escrever no seu jeito e não publicar nada sozinha." aria-label="O que é sincronizar?">?</button>.'}` : `Falta entrar na conta do ${esc(r.nome)}.`) + (x ? `<span class="uso-mini">${barrasUso(x)}</span>` : '')
+    : 'Quando a sua IA chega ao limite de uso, o Vynco não cria nada. Com uma reserva, outra IA assume. O Antigravity, do Google, é grátis com uma conta Google (com limite por semana).'
   if (velho) $('[data-conn-t]', row).innerHTML = '<span class="res-aviso">O Google desligou o plano grátis do Gemini CLI em junho de 2026, então esta reserva não funciona mais. Troque para o Antigravity, que é o substituto grátis.</span>'
   if (velho && !RES_ON) { $('[data-conn-a]', row).innerHTML = '<button class="btn sm accent" data-act="res-ligar" data-res="antigravity">Trocar para o Antigravity</button><button class="link soft" data-act="res-tirar">Tirar</button>'; return }
   $('[data-conn-a]', row).innerHTML = RES_ON ? `<span class="soft">${esc(RES_ON)}</span>${RES_CODIGO ? `<span class="res-codigo"><input data-res-codigo placeholder="O navegador mostrou um código? Cole aqui" autocomplete="off" spellcheck="false"><button class="btn sm" data-act="res-codigo" data-res="${RES_CODIGO}">Enviar</button></span>` : ''}${RES_JANELA ? `<button class="link" data-act="res-janela" data-res="${RES_JANELA}">Não abriu? Abrir numa janela</button>` : ''}` : r ? `${r.conectado && r.sincronizado ? '' : `<button class="btn sm accent" data-act="res-ligar" data-res="${r.id}">Terminar</button>`}<button class="link soft" data-act="res-tirar">Tirar</button>`
@@ -565,25 +693,30 @@ let IA_MOD = null
 const ESF_NOME = { '': 'Automático', low: 'Baixo', medium: 'Médio', high: 'Alto', xhigh: 'Muito alto', max: 'Máximo' }
 const TAREFA = { criar: ['Criar posts', 'as rotinas, o modo automático e "Criar agora"'], ler: ['Ler e pesquisar', 'análise do perfil, Conexões e Vagas'] }
 async function carregarModelos() {
-  try { IA_MOD = await api('/api/ia/modelos'); desenharModelos() } catch (e) { $('[data-ia-lista]').innerHTML = `<p class="set-sub">${esc(e.message)}</p>` }
+  try { IA_MOD = await api('/api/ia/modelos'); desenharCartoesIA(); desenharModelos() } catch (e) { $('[data-ia-lista]').innerHTML = `<p class="set-sub">${esc(e.message)}</p>` }
 }
 function desenharModelos() {
   const box = $('[data-ia-lista]'); if (!box || !IA_MOD) return
-  if (!IA_MOD.ias.length) { box.innerHTML = '<p class="set-sub">Conecte o Claude, o ChatGPT ou o Antigravity para escolher modelo e esforço. As outras IAs usam o padrão delas.</p>'; return }
+  if (!IA_MOD.ias.length) { box.innerHTML = '<p class="set-sub">Conecte o Claude, o ChatGPT, o Antigravity ou o OpenCode para escolher modelo e esforço. As outras IAs usam o padrão delas.</p>'; return }
   // dica pelo uso de agora
   const pr = LIM?.principal, sess = pr?.janelas?.[0]?.pct, dica = $('[data-ia-dica]')
   dica.hidden = sess == null
   if (sess != null) dica.innerHTML = sess >= 70 ? `A sessão da sua IA está em <b>${sess}%</b>. O modo <b>Econômico</b> ajuda a chegar até a renovação.` : `A sessão da sua IA está em <b>${sess}%</b>. Dá para usar o <b>Equilibrado</b> ou o <b>Caprichado</b> com folga.`
-  box.innerHTML = IA_MOD.ias.map(ia => `<div class="ia-bloco" data-ia="${ia.id}">
+  const blocos = IA_MOD.ias.map(ia => [ia.id, `<div class="ia-bloco" data-ia="${ia.id}">
       <div class="ia-cab"><span class="c-ic">${glifo(ia.id)}</span><b>${esc(ia.nome)}</b>${ia.papel ? `<small class="tag">${ia.papel}</small>` : ''}</div>
       ${Object.entries(TAREFA).map(([tipo, [nome, sub]]) => { const e = ia.escolha[tipo] || {}; return `<div class="ia-linha" data-tipo="${tipo}">
         <span class="ia-t"><b>${nome}</b><small>${sub}</small></span>
         <label class="ia-m">${ia.livre ? `<input data-ia-modelo value="${esc(e.modelo || '')}" placeholder="Padrão da conta" spellcheck="false" autocomplete="off" aria-label="Modelo para ${nome}">`
           : `<select data-ia-modelo aria-label="Modelo para ${nome}"><option value="">Padrão da conta</option>${ia.modelos.map(m => `<option value="${esc(m.v)}"${m.v === e.modelo ? ' selected' : ''}>${esc(m.n)}${m.d ? ' · ' + esc(m.d) : ''}</option>`).join('')}</select>`}</label>
-        <span class="ia-esf" role="radiogroup" aria-label="Esforço para ${nome}">${['', ...IA_MOD.esforcos].map(v => `<button type="button" role="radio" aria-checked="${(e.esforco || '') === v}" data-ia-esf="${v}" title="${ESF_NOME[v]}">${ESF_NOME[v]}</button>`).join('')}</span>
+        ${ia.semEsforco ? '<span class="ia-esf"><small class="soft">esta IA não deixa escolher o esforço</small></span>' : `<span class="ia-esf" role="radiogroup" aria-label="Esforço para ${nome}">${['', ...IA_MOD.esforcos].map(v => `<button type="button" role="radio" aria-checked="${(e.esforco || '') === v}" data-ia-esf="${v}" title="${ESF_NOME[v]}">${ESF_NOME[v]}</button>`).join('')}</span>`}
       </div>` }).join('')}
+      ${ia.id === 'opencode' ? '<p class="ia-nota">Os modelos marcados como grátis vêm do OpenCode Zen e mudam toda semana. Podem ser mais fracos e cada provedor tem os seus termos. Se o escolhido sair do ar, o Vynco volta sozinho para o padrão.</p>' : ''}
       ${ia.id === 'codex' ? '<p class="ia-nota">No ChatGPT (Codex), o esforço vai até "Alto": "Muito alto" e "Máximo" usam o alto.</p>' : ''}
-    </div>`).join('')
+    </div>`])
+  // cada IA no próprio cartão de "Sua IA"; a que não tiver cartão fica na lista
+  const sobra = []
+  for (const [id, h] of blocos) { const slot = $(`[data-iac-mod="${id}"] .ia-c-mod-c`); if (slot) slot.innerHTML = h; else sobra.push(h) }
+  box.innerHTML = sobra.join('')
 }
 async function salvarModelo(id, tipo, patch, quieto) {
   const ia = IA_MOD.ias.find(i => i.id === id), atual = { ...(ia.escolha[tipo] || {}), ...patch }
@@ -693,10 +826,12 @@ $('[data-standby]')?.addEventListener('click', async e => {
   const b = e.target.closest('[data-standby-v]'); if (!b) return
   try { const sb = await api('/api/standby', { ligar: b.dataset.standbyV === '1' }); if (ST) ST.standby = sb; Som.tique(); desenharStandby(); pill(sb.ligado ? 'O Vynco abre com o Windows' : 'O Vynco não abre mais com o Windows', sb.ligado ? 'Ele fica na bandeja e publica no horário.' : 'Lembre de abrir o app nos horários agendados.', sb.ligado ? 'var(--green)' : 'var(--amber)'); if (atual?.dataset.scene === 'inicio') desenharInicio() } catch (err) { falha(err) }
 })
-function marcarPrefs() { for (const g of $$('[data-pref]')) { const v = store.get(g.dataset.pref, { theme: 'auto', sound: 'tom', toast: 'padrao' }[g.dataset.pref]); $$('button', g).forEach(b => b.classList.toggle('on', b.dataset.v === v)) } }
+function marcarPrefs() { for (const g of $$('[data-pref]')) { const v = store.get(g.dataset.pref, { theme: 'auto', sound: 'off', toast: 'padrao', fx: 'completo', primeiraHora: '1' }[g.dataset.pref]); $$('button', g).forEach(b => b.classList.toggle('on', b.dataset.v === v)) } }
 $$('[data-pref] button').forEach(b => b.addEventListener('click', () => {
   const k = b.closest('[data-pref]').dataset.pref; store.set(k, b.dataset.v); marcarPrefs()
   if (k === 'theme') aplicarTema()
+  if (k === 'fx') aplicarFx()
+  if (k === 'primeiraHora' && b.dataset.v === '1' && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {})
   if (k === 'sound') Som.liga(); else Som.tique()
   if (k === 'toast') pill('Assim fica o aviso', 'Daily UI 003 · esperando você', 'var(--amber)')
 }))
@@ -782,6 +917,7 @@ const lit = (k, on) => $$(`kbd[data-k="${k}"]`).forEach(x => x.classList.toggle(
 // Ctrl+S salva o rascunho no editor (vale também com o cursor no texto)
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && ['editor', 'perfil'].includes(atual?.dataset.scene)) { e.preventDefault(); atual.dataset.scene === 'editor' ? salvarEd() : salvarPerfil() } })
 addEventListener('keydown', e => {
+  if (!(e.target instanceof Element)) return // tecla vinda do documento (sem elemento): nada a fazer
   if (atual?.dataset.scene === 'voce' && !$('dialog[open]') && !e.target.closest('textarea, select')) { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if ((k !== 'Enter' || !e.target.closest('button, a')) && teclaVoce(e, k)) return }
   if (e.target.closest('input, textarea, select') || $('dialog[open]')) return
   if (e.key === '?') { e.preventDefault(); menuConta(false); return $('#atalhos').showModal() }
@@ -974,9 +1110,222 @@ const pedida = new URLSearchParams(location.search).get('tela')   // ?tela=fila 
 if (pedida && ($(`.scene[data-scene="${pedida}"]`) || pedida === 'conexoes' || pedida === 'vagas')) cena(pedida, { som: false })
 else {
   // quem já tem o LinkedIn e a IA prontos não passa pela entrada de novo (mesmo se as preferências do navegador sumiram)
-  const abrirApp = () => { cena('inicio', { som: false }); setInterval(() => { const a = atual?.dataset.scene; a === 'fila' ? carregarFila() : a === 'calendario' ? carregarCalendario() : a === 'inicio' && carregarInicio() }, 60000) }
+  const abrirApp = () => { cena('inicio', { som: false }); setInterval(() => { if (document.activeElement?.matches('input, select, textarea')) return; const a = atual?.dataset.scene; a === 'fila' ? carregarFila() : a === 'calendario' ? carregarCalendario() : a === 'inicio' && carregarInicio() }, 60000) }
   if (store.get('onboarded') === '1') abrirApp()
   else status().then(s => { if (!DEMO && s && (s.linkedin?.contas || []).length && s.agente?.sincronizado) { store.set('onboarded', '1'); abrirApp() } else cena('ola', { som: false }) })
 }
 vigiar()
 marcarAreas()
+
+// "Exportar meus dados": baixa um .json com o seu conteúdo (o servidor já tira segredos e caminhos)
+document.addEventListener('click', async e => {
+  if (!(e.target instanceof Element) || !e.target.closest('[data-exportar]')) return
+  try {
+    const d = await api('/api/exportar'), blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `vynco-meus-dados-${hoje0()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+    Som.liga(); pill('Dados exportados', 'O arquivo foi para a pasta de downloads.', 'var(--green)')
+  } catch (err) { falha(err) }
+})
+
+// "?" ao lado de um termo inevitável: explica em uma frase (clique ou Enter; Esc fecha)
+document.addEventListener('click', e => {
+  if (!(e.target instanceof Element)) return
+  const b = e.target.closest('[data-ajuda]'), aberto = document.querySelector('.ajuda-bolha')
+  if (aberto && !aberto.contains(e.target)) { aberto.dono?.setAttribute('aria-expanded', 'false'); aberto.remove(); if (!b || aberto.dono === b) return }
+  if (!b) return
+  e.preventDefault(); e.stopPropagation()
+  const t = document.createElement('span'); t.className = 'ajuda-bolha'; t.setAttribute('role', 'status'); t.textContent = b.dataset.ajuda; t.dono = b
+  b.setAttribute('aria-expanded', 'true'); b.insertAdjacentElement('afterend', t)
+})
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const a = document.querySelector('.ajuda-bolha'); if (a) { a.dono?.focus(); a.remove() } } })
+
+// ---------------------------------------------------------------- "Sua IA": cartões lado a lado, papel em um clique, teste rápido
+let IA_CART = null, IA_ON = null, IA_TESTE = {}, IA_MOD_AB = null
+const IA_CUSTO = { claude: 'usa a sua assinatura', codex: 'usa a sua assinatura', antigravity: 'grátis com conta Google', opencode: 'modelos grátis ou a sua chave' }
+const IA_PRINCIPAIS = ['claude', 'codex', 'antigravity', 'opencode']
+// o código do login sobrevive aos redesenhos (como na reserva)
+const comCodigoIA = fn => { const el = $('[data-iac-cod]'), v = el?.value || '', foco = document.activeElement === el; fn(); const n = $('[data-iac-cod]'); if (n && v) n.value = v; if (n && foco) n.focus() }
+async function carregarCartoesIA() { try { IA_CART = await api('/api/agentes'); desenharCartoesIA() } catch {} }
+function desenharCartoesIA() {
+  const box = $('[data-ia-cartoes]'); if (!box || !IA_CART) return
+  const pr = ST?.agente?.id || IA_CART.escolhido, rs = ST?.reserva?.id || IA_CART.reserva
+  const usoDe = id => { const x = id === pr ? LIM?.principal : id === rs ? LIM?.reserva : null, p = x?.janelas?.[0]?.pct; return p == null ? '' : `<small class="ia-c-uso">uso agora: ${p}%</small>` }
+  const cartao = a => {
+    const papel = a.id === pr ? 'principal' : a.id === rs ? 'reserva' : '', st = !a.instalado ? 'não instalada' : a.conectado ? 'conectada' : 'falta entrar'
+    const t = IA_TESTE[a.id], on = IA_ON?.id === a.id
+    return `<div class="ia-c${papel ? ' ' + papel : ''}" data-iac="${a.id}">
+      <div class="ia-c-h"><span class="c-ic" style="--c:${a.conectado ? 'var(--green)' : a.instalado ? 'var(--amber)' : 'var(--faint)'}">${glifo(a.id)}</span><b>${esc(a.nome)}</b>${papel ? `<small class="tag">${papel}</small>` : ''}${a.beta ? '<small class="tag soft">beta</small>' : ''}</div>
+      <small class="ia-c-st">${st} · ${IA_CUSTO[a.id] || 'sua conta'}</small>${usoDe(a.id)}
+      ${on ? `<small class="ia-c-on">${esc(IA_ON.txt)}</small>${IA_ON.codigo ? `<span class="res-codigo"><input data-iac-cod placeholder="O navegador mostrou um código? Cole aqui" autocomplete="off" spellcheck="false" aria-label="Código do login"><button class="btn sm" type="button" data-iac-enviar>Enviar</button></span>` : ''}` : `<div class="ia-c-a">
+        ${papel && !a.conectado ? `<button class="btn sm accent" type="button" data-iac-papel="${papel}">Entrar na conta</button>` : ''}
+        ${papel === 'principal' ? '' : `<button class="btn sm${papel ? '' : ' accent'}" type="button" data-iac-papel="principal">Usar como principal</button>`}
+        ${papel ? '' : `<button class="link" type="button" data-iac-papel="reserva">Usar como reserva</button>`}
+        ${a.conectado ? `<button class="link soft" type="button" data-iac-testar>${t === 'rodando' ? 'Testando…' : 'Testar agora'}</button>` : ''}
+      </div>`}
+      ${(IA_MOD?.ias || []).some(x => x.id === a.id) ? `<details class="ia-c-mod" data-iac-mod="${a.id}"${IA_MOD_AB === a.id ? ' open' : ''}><summary>Modelo e esforço</summary><div class="ia-c-mod-c"></div></details>` : ''}
+      ${t && t !== 'rodando' ? `<small class="ia-c-teste ${t.ok ? 'ok' : 'bad'}">${t.ok ? `Respondeu em ${(t.ms / 1000).toFixed(1).replace('.', ',')} s` : esc(t.msg)}</small>` : ''}
+    </div>`
+  }
+  const principais = IA_CART.agentes.filter(a => IA_PRINCIPAIS.includes(a.id)), outras = IA_CART.agentes.filter(a => !IA_PRINCIPAIS.includes(a.id))
+  box.innerHTML = principais.map(cartao).join('') + (outras.length ? `<details class="ia-c ia-outras"><summary><b>Outras</b><small>${outras.map(a => esc(a.nome)).join(', ')} · em beta</small></summary><div class="ia-outras-l">${outras.map(cartao).join('')}</div></details>` : '')
+  desenharModelos()
+}
+// principal ou reserva: entra na conta se faltar e ensina as regras do Vynco, tudo sem sair de Ajustes
+async function ligarIA(id, reserva) {
+  const a = IA_CART?.agentes.find(x => x.id === id), nome = a?.nome || id
+  const passo = txt => { IA_ON = { id, txt }; desenharCartoesIA() }
+  const eraReserva = !reserva && (ST?.reserva?.id || IA_CART?.reserva) === id
+  try {
+    passo('Conferindo…')
+    if (reserva) await api('/api/agente/reserva', { id })
+    const st = await api('/api/agente/status?id=' + id).catch(() => a || {})
+    if (!st.conectado) {
+      passo(st.instalado ? 'Abrindo o login no navegador…' : `Instalando o ${nome}…`)
+      let j = await api('/api/agente/login', { id })
+      while (!['ok', 'erro'].includes(j.fase)) { await espera(DEMO ? 300 : 1500); j = await api('/api/agente/job?id=' + id); if (!j.fase) break; IA_ON = { id, txt: j.msg || 'Esperando você entrar na conta…', codigo: !!(j.codigo && j.fase === 'esperando') }; comCodigoIA(desenharCartoesIA) }
+      if (j.fase !== 'ok') throw new Error(j.msg || `Não deu para entrar no ${nome}.`)
+    }
+    passo('Ensinando as regras do Vynco…')
+    let s2; try { s2 = await api('/api/sync', { id, reserva: !!reserva }) } catch (e) { if (e.status !== 409) throw e; s2 = await api('/api/sync') }
+    while (!s2.fim) { await espera(DEMO ? 220 : 800); s2 = await api('/api/sync') }
+    if (s2.passos?.some(p => p.estado === 'falhou')) throw new Error(s2.passos.find(p => p.estado === 'falhou').detalhe || 'a sincronização falhou')
+    Som.liga(); pill(reserva ? `${nome} é a sua IA reserva` : `${nome} é a sua IA principal`, eraReserva ? 'Ele era a reserva: escolha outra IA para a reserva.' : reserva ? 'Se a principal chegar ao limite, ela assume.' : 'Os próximos posts saem dela.', eraReserva ? 'var(--amber)' : 'var(--green)')
+  } catch (e) { falha(e) } finally { IA_ON = null; ST = null; await status(); carregarLimites(true); await carregarCartoesIA(); desenharAjustes() }
+}
+document.addEventListener('click', async e => {
+  if (!(e.target instanceof Element)) return
+  const c = e.target.closest('[data-iac]'); if (!c) return
+  const id = c.dataset.iac
+  if (e.target.closest('[data-iac-enviar]')) { await api('/api/agente/codigo', { id, codigo: $('[data-iac-cod]')?.value || '' }).catch(falha); Som.tique(); return pill('Código enviado', 'Esperando a confirmação da IA.', 'var(--accent)') }
+  if (IA_ON) return
+  const p = e.target.closest('[data-iac-papel]')
+  if (p) return ligarIA(id, p.dataset.iacPapel === 'reserva')
+  if (e.target.closest('[data-iac-testar]')) {
+    if (IA_TESTE[id] === 'rodando') return
+    IA_TESTE[id] = 'rodando'; desenharCartoesIA()
+    try { IA_TESTE[id] = await api('/api/agente/testar', { id }) } catch (err) { IA_TESTE[id] = { ok: false, msg: err.message } }
+    desenharCartoesIA()
+  }
+})
+
+// ---------------------------------------------------------------- resultados anotados por você (Fase 4.1) e "repostar daqui a 3 meses" (4.4)
+let RESULT = {}
+const fmtN = n => n == null ? '—' : Number(n).toLocaleString('pt-BR')
+async function carregarResultados() { try { RESULT = (await api('/api/resultados')).itens || {} } catch { RESULT = {} } }
+const taxa = r => r?.impressoes ? ((((r.reacoes || 0) + (r.comentarios || 0) * 2 + (r.compartilhamentos || 0) * 3) / r.impressoes) * 100) : null
+function blocoResultado(i) {
+  const k = chaveIt(i), r = RESULT[k] || {}, tx = taxa(r), campo = (n, rot) => `<label><span>${rot}</span><input type="number" min="0" step="1" inputmode="numeric" data-res-n="${n}" value="${r[n] ?? ''}"></label>`
+  const rep = r.repostar ? `<span class="soft">Repostar em ${new Date(r.repostar + 'T12:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' })}</span> <button class="link soft" type="button" data-res-rep="">Cancelar</button>` : `<button class="link" type="button" data-res-rep="90">Repostar daqui a 3 meses</button>`
+  return `<details class="noar-res" data-res-k="${esc(k)}"${r.anotado ? '' : ''}><summary>${r.anotado ? `${fmtN(r.impressoes)} impressões · ${fmtN(r.reacoes)} reações · ${fmtN(r.comentarios)} comentários${tx != null ? ` · <b>${tx.toFixed(1).replace('.', ',')}%</b> de interação` : ''}` : 'Anotar resultados'}</summary>
+    <div class="noar-res-f">${campo('impressoes', 'Impressões')}${campo('reacoes', 'Reações')}${campo('comentarios', 'Comentários')}${campo('compartilhamentos', 'Compartilhamentos')}<button class="btn sm" type="button" data-res-salvar>Salvar</button></div>
+    <p class="fine">Dica: anote 48 horas depois de publicar, quando os números param de subir rápido. ${rep}</p></details>`
+}
+function resumoResultados(pub) {
+  const com = pub.map(i => ({ i, r: RESULT[chaveIt(i)] })).filter(x => x.r?.impressoes)
+  if (com.length < 2) return ''
+  const porFmt = {}; for (const { i, r } of com) { const f = FMT_TXT[i.formato] || 'Outro'; (porFmt[f] = porFmt[f] || []).push(taxa(r)) }
+  const med = Object.entries(porFmt).map(([f, l]) => [f, l.reduce((a, b) => a + b, 0) / l.length, l.length]).sort((a, b) => b[1] - a[1])
+  const melhor = com.sort((a, b) => taxa(b.r) - taxa(a.r))[0]
+  return `<div class="noar-resumo glass"><b>O que funciona melhor</b><p>${med.map(([f, m, n]) => `${esc(f)}: ${m.toFixed(1).replace('.', ',')}% de interação (${n} ${n === 1 ? 'post' : 'posts'})`).join(' · ')}</p><p class="fine">Melhor até agora: "${esc(melhor.i.title)}". A interação soma reações, comentários (peso 2) e compartilhamentos (peso 3), dividida pelas impressões. São só os números que você anotou.</p></div>`
+}
+document.addEventListener('click', async e => {
+  if (!(e.target instanceof Element)) return
+  const box = e.target.closest('[data-res-k]'); if (!box) return
+  const chave = box.dataset.resK
+  try {
+    if (e.target.closest('[data-res-salvar]')) {
+      const b = { chave }; box.querySelectorAll('[data-res-n]').forEach(x => { b[x.dataset.resN] = x.value })
+      RESULT = (await api('/api/resultados', b)).itens; Som.liga(); pill('Resultados anotados', '', 'var(--green)'); return desenharAgAba()
+    }
+    const rp = e.target.closest('[data-res-rep]'); if (rp) {
+      const d = rp.dataset.resRep ? ymd(new Date(Date.now() + 90 * 864e5)) : null
+      RESULT = (await api('/api/resultados', { chave, repostar: d })).itens; Som.tique(); pill(d ? 'Lembrete criado' : 'Lembrete cancelado', d ? 'O Início avisa quando chegar a hora.' : '', 'var(--green)'); return desenharAgAba()
+    }
+  } catch (err) { falha(err) }
+})
+// primeira hora (Fase 4.6): aos 20 e aos 60 minutos depois de publicar, um aviso para responder os comentários
+function vigiarPrimeiraHora() {
+  if (store.get('primeiraHora', '1') !== '1' || !Array.isArray(FILA)) return
+  const vistos = JSON.parse(store.get('phVistos', '{}')), agora = Date.now()
+  for (const i of FILA.filter(x => x.published?.quando)) {
+    const m = (agora - Date.parse(i.published.quando)) / 60000, k = chaveIt(i)
+    for (const marco of [20, 60]) {
+      if (m < marco || m > marco + 30 || vistos[k + '@' + marco]) continue
+      vistos[k + '@' + marco] = 1
+      const t = marco === 20 ? 'Seu post está no ar há 20 minutos' : 'Uma hora de post no ar', d = marco === 20 ? 'Responder os primeiros comentários agora ajuda o alcance.' : 'Última passada pelos comentários da primeira hora.'
+      pill(t, i.title, 'var(--accent)', i.published.link ? { rotulo: 'Abrir', fn: () => window.open(urlOk(i.published.link), '_blank', 'noopener') } : undefined)
+      try { if (document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification(t, { body: d }) } catch {}
+    }
+  }
+  for (const k of Object.keys(vistos)) { const [c] = k.split('@'); if (!FILA.some(x => chaveIt(x) === c)) delete vistos[k] }
+  store.set('phVistos', JSON.stringify(vistos))
+}
+setInterval(vigiarPrimeiraHora, 60000)
+
+// ---------------------------------------------------------------- perfil que converte (Fase 4.7): checklist que você marca
+// O Vynco não lê o seu perfil do LinkedIn (o LinkedIn não deixa): você confere e marca. Abre o perfil num clique.
+const PF_CONV = [
+  ['foto', 'Foto de rosto, com boa luz e fundo limpo', 'Perfis com foto recebem muito mais visitas.'],
+  ['titulo', 'Título que diz o que você faz e para quem', 'Ex.: "Designer de produto · ajudo fintechs a simplificar o onboarding". Evite só o cargo.'],
+  ['sobre', 'Sobre com gancho, prova e convite', 'Primeira linha prende, o meio mostra um resultado real, o fim diz como falar com você.'],
+  ['destaques', 'Destaques com 2 ou 3 dos seus melhores posts ou casos', 'É o portfólio de quem chega pelo seu post.'],
+  ['capa', 'Capa com a sua marca', 'Use as cores e fontes da sua Estratégia. Dá para desenhar no Criar, como uma peça.'],
+  ['url', 'Endereço do perfil personalizado', 'linkedin.com/in/seunome, em vez de números.'],
+]
+function desenharConv() {
+  const box = $('[data-pf-conv]'); if (!box) return
+  const ok = JSON.parse(store.get('pfConv', '{}')), n = PF_CONV.filter(([k]) => ok[k]).length
+  box.innerHTML = `<details${n < PF_CONV.length ? '' : ''}><summary><b>Perfil que converte</b> <small class="soft">${n} de ${PF_CONV.length} prontos</small></summary>
+    <p class="set-sub">Quem gosta de um post abre o seu perfil. Confira cada ponto no LinkedIn e marque aqui. <a class="link" href="https://www.linkedin.com/in/me/" target="_blank" rel="noopener">Abrir meu perfil ↗</a></p>
+    <ul class="pf-conv-l">${PF_CONV.map(([k, t, d]) => `<li><label><input type="checkbox" data-pf-conv-k="${k}"${ok[k] ? ' checked' : ''}><span><b>${t}</b><small>${d}</small></span></label></li>`).join('')}</ul></details>`
+}
+document.addEventListener('change', e => {
+  const c = e.target instanceof Element && e.target.closest('[data-pf-conv-k]'); if (!c) return
+  const ok = JSON.parse(store.get('pfConv', '{}')); ok[c.dataset.pfConvK] = c.checked; store.set('pfConv', JSON.stringify(ok)); Som.tique()
+  const sm = $('[data-pf-conv] summary small'); if (sm) sm.textContent = `${PF_CONV.filter(([k]) => ok[k]).length} de ${PF_CONV.length} prontos`
+})
+document.addEventListener('toggle', e => { const d = e.target; if (!(d instanceof Element) || !d.matches('[data-iac-mod]')) return; if (d.open) IA_MOD_AB = d.dataset.iacMod; else if (IA_MOD_AB === d.dataset.iacMod) IA_MOD_AB = null }, true)
+
+// ---------------------------------------------------------------- seu tom (posts antigos, Fase 4.2) e referências de estrutura (4.5)
+function desenharTom() {
+  if (!PF) return
+  const li = (l, tipo) => l.map((x, k) => `<li><span>${esc(x.texto.slice(0, 160))}${x.texto.length > 160 ? '…' : ''}${x.nota ? `<small>${esc(x.nota)}</small>` : x.quando ? `<small>${esc(x.quando.slice(0, 10))}</small>` : ''}</span><button class="link soft" type="button" data-pf-tom-del="${tipo}:${k}" aria-label="Tirar">×</button></li>`).join('')
+  const ex = $('[data-pf-ex]'); if (ex) ex.innerHTML = li(PF.exemplos || [], 'exemplos') || '<li class="fine">Nenhum ainda.</li>'
+  const rf = $('[data-pf-refs-l]'); if (rf) rf.innerHTML = li(PF.refsTxt || [], 'refsTxt') || '<li class="fine">Nenhum ainda.</li>'
+}
+// lê o CSV do LinkedIn (aspas, aspas dobradas e quebras de linha dentro do texto)
+function lerCSV(t) {
+  const linhas = [], n = t.length; let campo = '', linha = [], aspas = false
+  for (let i = 0; i < n; i++) {
+    const c = t[i]
+    if (aspas) { if (c === '"') { if (t[i + 1] === '"') { campo += '"'; i++ } else aspas = false } else campo += c; continue }
+    if (c === '"') aspas = true; else if (c === ',') { linha.push(campo); campo = '' } else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; linha.push(campo); linhas.push(linha); linha = []; campo = '' } else campo += c
+  }
+  if (campo || linha.length) { linha.push(campo); linhas.push(linha) }
+  return linhas
+}
+document.addEventListener('change', async e => {
+  const inp = e.target instanceof Element && e.target.closest('[data-pf-imp]'); if (!inp || !inp.files[0]) return
+  try {
+    const l = lerCSV((await inp.files[0].text()).replace(/^\uFEFF/, '')), cab = (l[0] || []).map(x => x.trim().toLowerCase())
+    const iT = cab.indexOf('sharecommentary'), iD = cab.indexOf('date')
+    if (iT < 0) throw new Error('Esse não parece o Shares.csv do LinkedIn (falta a coluna ShareCommentary).')
+    const posts = l.slice(1).map(r => ({ texto: String(r[iT] || '').trim(), quando: String(r[iD] || '').trim() })).filter(x => x.texto.length > 40)
+    if (!posts.length) throw new Error('Não achei posts com texto nesse arquivo.')
+    posts.sort((a, b) => String(b.quando).localeCompare(String(a.quando)))
+    await api('/api/perfil/historico', { posts: posts.slice(0, 500) })
+    PF.exemplos = posts.filter(x => x.texto.length > 200).concat(posts.filter(x => x.texto.length <= 200)).slice(0, 8)
+    await salvarPerfil({ quieto: true }); desenharTom()
+    Som.liga(); pill(`${posts.length} posts importados`, 'Os mais recentes viraram exemplo do seu tom.', 'var(--green)')
+  } catch (err) { falha(err) } finally { inp.value = '' }
+})
+document.addEventListener('click', async e => {
+  if (!(e.target instanceof Element) || !PF) return
+  if (e.target.closest('[data-pf-ref-add]')) {
+    const t = $('[data-pf-ref]').value.trim(), nota = $('[data-pf-ref-nota]').value.trim()
+    if (t.length < 41) return pill('Cole um post maior', 'A referência precisa ter pelo menos algumas frases.', 'var(--amber)')
+    PF.refsTxt = [{ texto: t, nota }, ...(PF.refsTxt || [])].slice(0, 6); $('[data-pf-ref]').value = ''; $('[data-pf-ref-nota]').value = ''
+    await salvarPerfil({ quieto: true }); desenharTom(); Som.tique(); return pill('Referência guardada', 'A IA usa só a estrutura.', 'var(--green)')
+  }
+  const d = e.target.closest('[data-pf-tom-del]'); if (d) { const [tipo, k] = d.dataset.pfTomDel.split(':'); PF[tipo] = (PF[tipo] || []).filter((_, i) => i !== +k); await salvarPerfil({ quieto: true }); desenharTom(); Som.tique() }
+})

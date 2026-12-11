@@ -46,6 +46,12 @@ function midiaFeed(i) {
 }
 // legenda como o LinkedIn mostra: hashtags e links em destaque (o texto já vem escapado)
 const legendaFeed = t => esc(t).replace(/(^|[\s(])(#[\p{L}\p{N}_]+)/gu, '$1<span class="fp-tag">$2</span>').replace(/(https?:\/\/[^\s<]+)/g, '<span class="fp-tag">$1</span>')
+// onde cai o "ver mais": o LinkedIn mostra cerca de 140 caracteres no celular e 210 no computador (aproximado; quebras de linha cortam antes)
+function dobra(t) {
+  t = String(t || ''); if (t.length <= 140) return ''
+  const corta = n => { const linhas = t.split('\n').slice(0, 3).join('\n'), x = linhas.slice(0, n); return esc(x.replace(/\s+\S*$/, '')) + '…' }
+  return `<details class="fp-dobra"><summary>O que aparece antes do "ver mais"</summary><p><small>Celular (~140)</small>${corta(140)}</p><p><small>Computador (~210)</small>${corta(210)}</p><p class="fine">Se o gancho não couber aqui, quase ninguém clica para ler o resto.</p></details>`
+}
 // o cartão do post como aparece no feed (usado na fila e no editor)
 function cartaoFeed(i, { aberto = false, quandoTxt = 'agora' } = {}) {
   const l = ST?.linkedin || {}, nome = l.name || 'Você'
@@ -94,6 +100,7 @@ function detalhe() {
     ${i.agendado && !i.published ? `<div class="fp-ag${i.approved ? '' : ' warn'}"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>${i.approved ? 'Sai sozinho' : 'Agendado, mas só sai se você aprovar'} · <b>${quandoCurto(i.agendado)}</b></span></div>` : ''}
     <div class="fp-actions">${acoes}${i.file && (!i.pasta || ST?.desktop) ? `<a class="link" href="${arquivo(i.file)}" target="_blank" rel="noopener">${i.pasta ? 'Abrir a pasta' : 'Abrir o arquivo'}</a>` : ''}</div>
     ${AG_AB && !i.published && !i.rascunho ? `<div class="fp-agform">${(() => { const q = i.agendado ? new Date(i.agendado) : proximoLivre(); return `<label><span>Dia</span><input type="date" data-ag-dia value="${ymd(q)}" min="${hoje0()}"></label><label><span>Hora</span><input type="time" data-ag-hora value="${hhmm(q)}"></label>` })()}<button class="btn sm accent" data-q="ag-salvar">${i.approved ? 'Agendar' : 'Aprovar e agendar'}</button>${i.agendado ? '<button class="link soft" data-q="ag-tirar">Tirar da agenda</button>' : ''}<p class="fine">Sugestão: o próximo dia útil livre, no horário que você costuma usar. O Vynco publica no horário enquanto estiver aberto; se estiver fechado, publica assim que você abrir. <button class="link" data-q="ag-ver">Ver na Agenda</button></p></div>` : ''}
+    ${dobra(i.caption)}
     <p class="fp-note${passou ? ' bad' : ''}">${passou ? `O texto tem ${chars.toLocaleString('pt-BR')} caracteres: o LinkedIn aceita até ${LIMITE.toLocaleString('pt-BR')}. Encurte a legenda para publicar.` : `${chars.toLocaleString('pt-BR')} de ${LIMITE.toLocaleString('pt-BR')} caracteres`}${!i.published && !l.connected ? ' · Conecte o LinkedIn em Ajustes para publicar.' : l.connected && !i.published ? ` · sai como ${esc(l.name || '')}` : ''}</p>`
 }
 async function acao(q) {
@@ -116,7 +123,10 @@ async function acao(q) {
       pill(era ? 'Aprovação desfeita' : 'Aprovado', i.title, era ? 'var(--amber)' : 'var(--green)')
       ring($(`[data-strip] .post[data-n="${foco}"] .state`))
       APROVOU = era ? null : chaveIt(i)   // mostra o "E agora?" no lugar dos botões
-      if (!era) { FILTRO = 'pronto'; foco = 0 }
+      // um por vez: com mais posts esperando, aprovar já passa para o próximo; o último leva ao "E agora?"
+      const resto = era ? 0 : FILA.filter(CONTA.pendente).filter(x => chaveIt(x) !== chaveIt(i)).length
+      if (!era && FILTRO === 'pendente' && resto) { const k = chaveIt(i); APROVOU = null; pill('Aprovado', `${i.title} · ${resto === 1 ? 'falta 1' : `faltam ${resto}`}`, 'var(--green)', { rotulo: 'Agendar este', fn: () => { FILTRO = 'pronto'; foco = Math.max(0, visiveis().findIndex(x => chaveIt(x) === k)); AG_AB = true; desenharFila() } }) }
+      else if (!era) { FILTRO = 'pronto'; foco = 0 }
     }
     if (q === 'export') { pill('Exportando…', i.title); await api('/api/export', item); Som.tique(); pill('Exportado', i.title, 'var(--green)') }
     if (q === 'publish') {
@@ -377,7 +387,9 @@ const tipoArq = a => /\.mp4$/i.test(a) ? 'video' : /\.gif$/i.test(a) ? 'gif' : '
 const coresMarca = m => Object.values(m?.cores || {}).filter(v => /^#[0-9a-f]{6}$/i.test(v || ''))
 const refMarca = m => (m?.referencias || []).find(r => BIB.some(b => b.arquivo === r))
 const temMarca = m => !!(coresMarca(m).length || m?.estilo || refMarca(m))
-const prov = () => IMG?.provedores?.[0]
+// o provedor de cada operação: o "No seu PC (grátis)" vem primeiro quando está instalado; senão o Magnific
+const provMag = () => IMG?.provedores?.find(p => p.id === 'magnific') || IMG?.provedores?.[0]
+const prov = () => { const ps = IMG?.provedores || [], op = ES ? opServidor(ES.op) : ''; return (op && ps.find(p => p.id === 'local' && p.disponivel && p.recursos[op])) || provMag() }
 async function abrirEstudio(o = {}) {
   try { IMG = await api('/api/imagem') } catch (e) { return falha(e) }
   if (!BIB.length) { try { BIB = (await api('/api/midia')).itens } catch { } }
@@ -433,15 +445,15 @@ function desenharEstudio() {
   } else if (op === 'melhorar') {
     const o = ES.origem, max = r.melhorar.maxPixels
     f = escolher() + `${chipsEs('scale_factor', 'Aumentar', r.melhorar.fatores.map(v => { const k = parseInt(v), passa = o?.largura && o.largura * k * o.altura * k > max; return [v, `${v}${o?.largura ? `<small>${o.largura * k} × ${o.altura * k}</small>` : ''}`, passa ? 'disabled title="passaria do máximo de 25,3 milhões de pixels"' : ''] }))}
-      <label class="ed-campo"><span>Tipo de imagem</span><select data-es="optimized_for">${r.melhorar.otimizado.map(([v, t]) => `<option value="${v}"${ES.p.optimized_for === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      ${r.melhorar.local ? '<p class="fine">Grátis e sem conta: roda no seu computador com o Real-ESRGAN. Pode levar de segundos a alguns minutos.</p>' : `<label class="ed-campo"><span>Tipo de imagem</span><select data-es="optimized_for">${r.melhorar.otimizado.map(([v, t]) => `<option value="${v}"${ES.p.optimized_for === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       ${deslize('creativity', 'Criatividade', -10, 10, 'mais alto inventa mais detalhes')}${deslize('resemblance', 'Semelhança', -10, 10, 'mais alto fica mais fiel ao original')}${deslize('hdr', 'Definição (HDR)', -10, 10, 'contraste e nitidez')}
-      <label class="ed-campo"><span>Orientação <small>opcional: o que realçar</small></span><input data-es="prompt_m" maxlength="1000" value="${esc(ES.p.prompt_m)}" placeholder="Ex.: texturas de pixel art nítidas"></label>`
+      <label class="ed-campo"><span>Orientação <small>opcional: o que realçar</small></span><input data-es="prompt_m" maxlength="1000" value="${esc(ES.p.prompt_m)}" placeholder="Ex.: texturas de pixel art nítidas"></label>`}`
   } else if (op === 'refinar') {
     f = escolher() + `${deslize('sharpen', 'Nitidez', 0, 100, 'bordas mais definidas')}${deslize('ultra_detail', 'Ultra detalhe', 0, 100, 'acrescenta detalhes finos')}${deslize('smart_grain', 'Granulação', 0, 100, 'textura de foto')}`
   } else if (modo === 'video') {
     const m = modeloVideo(), comImg = op === 'animar'
     f = (comImg ? escolher() : '') + `<label class="ed-campo"><span>${comImg ? 'O que se move' : 'O que acontece no vídeo'} <small>${comImg ? (m.id === 'seedance' ? 'obrigatório no Seedance: movimento, câmera e clima' : 'opcional: descreva o movimento e a câmera') : 'cena, movimento, luz e câmera'}</small></span><textarea data-es="prompt" rows="3" maxlength="2500" placeholder="${comImg ? 'Ex.: a câmera se aproxima devagar, as luzes da cidade acendem, nuvens passando' : 'Ex.: uma mesa de trabalho com um notebook mostrando gráficos, luz da manhã, câmera deslizando para a direita'}">${esc(ES.p.prompt)}</textarea></label>
-      <div class="es-linha"><span>Modelo</span><div class="es-cards">${r.video.modelos.map(x => `<button type="button" data-es-chip="v_modelo" data-v="${x.id}" class="es-card${x.id === m.id ? ' on' : ''}"><b>${x.nome}</b><small>${x.dica}</small></button>`).join('')}</div></div>
+      <div class="es-linha"><span>Modelo</span><div class="es-cards">${r.video.modelos.map(x => `<button type="button" data-es-chip="v_modelo" data-v="${x.id}" class="es-card${x.id === m.id ? ' on' : ''}"><b>${esc(x.nome)}</b><small>${esc(x.dica)}</small></button>`).join('')}</div></div>
       ${chipsEs('v_duracao', 'Duração', m.duracoes.map(d => [d, d + ' s']))}
       ${!comImg || m.id === 'seedance' ? chipsEs('v_prop', 'Proporção', m.proporcoes) : '<p class="fine">A proporção segue a da imagem escolhida.</p>'}
       ${m.resolucoes ? chipsEs('v_res', 'Resolução', m.resolucoes) : ''}
@@ -595,7 +607,7 @@ $('[data-es-res]').addEventListener('click', async e => {
 // Ajustes → Imagens com IA
 async function carregarImgAjustes() {
   try { IMG = await api('/api/imagem') } catch { return }
-  const p = prov(), u = IMG.uso
+  const p = provMag(), u = IMG.uso
   $('[data-img-ic]').style.setProperty('--c', p.temChave ? 'var(--green)' : 'var(--faint)')
   $('[data-img-st]').textContent = p.temChave ? 'Chave conferida e guardada no cofre.' : 'Sem chave: crie uma no site do Magnific e cole abaixo.'
   $('[data-img-a]').innerHTML = p.temChave ? '<button class="link soft" type="button" data-img-remover>Remover a chave</button>' : ''
@@ -608,7 +620,7 @@ async function carregarImgAjustes() {
 $('[data-img-ajustes]').addEventListener('click', async e => {
   if (!e.target.closest('[data-img-remover]')) return
   if (!(await confirmar('Remover a chave do Magnific?', 'O Vynco para de conseguir gerar e melhorar imagens até você salvar outra.', 'Remover'))) return
-  try { await api('/api/imagem/chave', { provedor: prov().id, chave: '' }); Som.desliga(); pill('Chave removida', '', 'var(--amber)'); carregarImgAjustes() } catch (err) { falha(err) }
+  try { await api('/api/imagem/chave', { provedor: provMag().id, chave: '' }); Som.desliga(); pill('Chave removida', '', 'var(--amber)'); carregarImgAjustes() } catch (err) { falha(err) }
 })
 
 // ---------------------------------------------------------------- perfil (quem publica, público, tom, pilares, marca)
@@ -646,6 +658,8 @@ async function desenharRitmo() {
     <p class="pf-ritmo-t"><b>${esc(p.frequencia || 'Frequência ainda não definida')}</b>${ativas.length ? ` · ${ativas.length === 1 ? 'a sua IA cria sozinha' : 'a sua IA cria sozinha'}: ${ativas.map(m => `${esc(m.titulo)} (${esc(agendaTxt(m.agenda).replace(/^Repete /, ''))})`).join('; ')}` : ' · nenhum modelo se repete sozinho ainda. Em Criar, "Repetir" faz a sua IA criar nos dias e na hora que você escolher.'}</p>`
 }
 function desenharPerfil() {
+  if (typeof desenharConv === 'function') desenharConv()
+  if (typeof desenharTom === 'function') desenharTom()
   if (!PF) return
   desenharResumoPf()
   $('[data-pf-sel]').innerHTML = PF_INFO.perfis.map(p => `<option value="${esc(p.id)}"${p.id === PF.id ? ' selected' : ''}>${esc(p.nome)}${p.id === PF_INFO.ativo ? ' (em uso)' : ''}</option>`).join('')
@@ -671,7 +685,7 @@ function desenharPrevia() {
   const checks = [['Texto sobre o fundo', contraste(c.texto, c.fundo), 4.5], ['Principal sobre o fundo', contraste(c.principal, c.fundo), 3], ['Secundária sobre o fundo', contraste(c.secundaria, c.fundo), 3]]
   const definidas = Object.values(PF.marca.cores).filter(corOk).length
   $('[data-pf-prev]').innerHTML = `<div class="fp-label"><span>Prévia da marca</span><span>${definidas ? `${definidas} de 5 cores` : 'cores padrão'}</span></div>
-    <div class="pf-peca" style="--f:${c.fundo};--t:${c.texto};--p:${c.principal};--s:${c.secundaria};--a:${c.acento};--ft:'${esc(f.titulo || 'Space Grotesk')}';--fx:'${esc(f.texto || 'IBM Plex Sans')}'">
+    <div class="pf-peca" style="--f:${esc(c.fundo)};--t:${esc(c.texto)};--p:${esc(c.principal)};--s:${esc(c.secundaria)};--a:${esc(c.acento)};--ft:'${esc(f.titulo || 'Space Grotesk')}';--fx:'${esc(f.texto || 'IBM Plex Sans')}'">
       <small>${esc((PF.area || 'sua área').toUpperCase().slice(0, 40))}</small>
       <b>${esc(PF.pilares[0]?.tema || 'Um título de post com a sua cara')}</b>
       <p>${esc(PF.publico ? `Para ${PF.publico}` : 'Texto de apoio no tom que você escolheu.').slice(0, 110)}</p>
@@ -769,3 +783,10 @@ $('[data-scene=perfil]').addEventListener('click', async e => {
   if (t.matches('[data-pf-analisar]')) return analisarPerfil()
   if (t.matches('[data-pf-salvar]')) return salvarPerfil()
 })
+
+// Ajustes → "Ferramentas no seu PC": grátis e sem conta. O Vynco não baixa nada: o link leva ao site oficial.
+async function carregarFerramentas() {
+  const box = $('[data-ferr]'); if (!box) return
+  let r; try { r = await api('/api/ferramentas') } catch { return }
+  box.innerHTML = r.ferramentas.map(f => `<div class="ferr-l"><span class="c-ic" style="--c:${f.instalada ? 'var(--green)' : 'var(--faint)'}"></span><span class="c-t"><b>${esc(f.nome)} <small class="tag${f.instalada ? '' : ' soft'}">${f.noPacote ? 'já vem no Vynco' : f.instalada ? 'instalada' : 'faltando'}</small></b><small>${esc(f.para)} · ${esc(f.licenca)}</small>${!f.instalada && f.nota ? `<small class="fine">${esc(f.nota)}</small>` : ''}</span>${f.instalada ? '' : `<small class="fine">Vem no instalador do Vynco. Reinstale para trazer de volta.</small>`}</div>`).join('')
+}

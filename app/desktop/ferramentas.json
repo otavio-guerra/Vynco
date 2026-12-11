@@ -1,0 +1,38 @@
+{
+  "_nota": "Ferramentas que vão DENTRO do instalador do Vynco. Versões fixas, baixadas só do site oficial e conferidas pela impressão digital antes de entrar no pacote. Para atualizar: troque a versão, a url e o hash juntos.",
+  "itens": [
+    {
+      "id": "opencode",
+      "nome": "OpenCode",
+      "versao": "2.5.1",
+      "licenca": "MIT",
+      "url": "https://github.com/anomalyco/opencode/releases/download/v2.5.1/opencode-windows-x64.zip",
+      "sha256": "0072544b2a8bc9c8abbd866c7989bf41e70e8ff003b077acec8edbe63e7fe430",
+      "bin": "opencode.exe"
+    },
+    {
+      "id": "realesrgan",
+      "nome": "Real-ESRGAN ncnn Vulkan",
+      "versao": "0.2.5.0",
+      "licenca": "BSD-3-Clause",
+      "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip",
+      "sha256": "abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d",
+      "bin": "realesrgan-ncnn-vulkan.exe",
+      "remover": [
+        "input.jpg",
+        "input2.jpg",
+        "onepiece_demo.mp4",
+        "vcomp140d.dll"
+      ]
+    },
+    {
+      "id": "npm",
+      "nome": "npm",
+      "versao": "12.2.3",
+      "licenca": "Artistic-2.0",
+      "url": "https://registry.npmjs.org/npm/-/npm-12.2.3.tgz",
+      "sha512": "ovmNRRe76Jvcp1E6iOePQ6H9Zr4XMOrqgfaeGNhtRvP3XSl2Lo/a9C1N5/jRlLLrsqCem/omgGdZHpZ5a6yn1Q==",
+      "bin": "package/bin/npm-cli.js"
+    }
+  ]
+}

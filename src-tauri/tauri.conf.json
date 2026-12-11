@@ -31,7 +31,8 @@
       "../agent/": "vynco/agent/",
       "../examples/": "vynco/examples/",
       "../package.json": "vynco/package.json",
-      "../LICENSE": "vynco/LICENSE"
+      "../LICENSE": "vynco/LICENSE",
+      "../ferramentas/": "vynco/ferramentas/"
     },
     "windows": {
       "webviewInstallMode": { "type": "downloadBootstrapper" },

@@ -15,7 +15,7 @@ const CORES = ['principal', 'secundaria', 'acento', 'fundo', 'texto']
 
 const vazio = id => ({
   id, nome: '', area: '', nivel: '', publico: '', objetivo: '', tom: '', frequencia: '', temas: [], evitar: [], links: { site: '', portfolio: '', outras: [] }, sobre: '',
-  pilares: [],
+  pilares: [], exemplos: [], refsTxt: [],
   marca: { cores: Object.fromEntries(CORES.map(c => [c, ''])), fontes: { titulo: '', texto: '' }, estilo: '', referencias: [], aplicarNoMotor: false, usarNoEstudio: true },
   analise: null, atualizado: null,
 })
@@ -41,6 +41,9 @@ function limpar(p) {
       // outras plataformas onde a pessoa mostra o trabalho (Behance, GitHub, Lattes...): só http(s)
       outras: (Array.isArray(p.links?.outras) ? p.links.outras : []).map(o => ({ rede: txt(o && o.rede, 40), url: txt(o && o.url, 300) })).filter(o => o.rede && /^https?:\/\/[^\s"<>]+\.[^\s"<>]+$/i.test(o.url)).slice(0, 8) },
     sobre: txt(p.sobre, 3000),
+    // seus posts antigos (exemplos do seu tom) e posts de outras pessoas de que você gostou (só a estrutura)
+    exemplos: (Array.isArray(p.exemplos) ? p.exemplos : []).map(x => ({ texto: txt(x && x.texto, 1500), quando: txt(x && x.quando, 30) })).filter(x => x.texto.length > 40).slice(0, 8),
+    refsTxt: (Array.isArray(p.refsTxt) ? p.refsTxt : []).map(x => ({ texto: txt(x && x.texto, 1500), nota: txt(x && x.nota, 200) })).filter(x => x.texto.length > 40).slice(0, 6),
     pilares: (Array.isArray(p.pilares) ? p.pilares : []).slice(0, 8).map(x => ({ tema: txt(x.tema, 80), por_que: txt(x.por_que, 300), ideias: lista_(x.ideias, 6, 200) })).filter(x => x.tema),
     marca: {
       cores: Object.fromEntries(CORES.map(c => [c, HEX.test(cores[c] || '') ? cores[c].toLowerCase() : ''])),
@@ -82,7 +85,7 @@ function resumo(p) {
 
 ${l('Nome', p.nome)}${l('Links', [p.links.site && `site ${p.links.site}`, p.links.portfolio && `portfólio ${p.links.portfolio}`, ...(p.links.outras || []).map(o => `${o.rede} ${o.url}`)].filter(Boolean).join(' · '))}${l('Área de atuação', p.area)}${l('Momento da carreira', p.nivel)}${l('Público', p.publico)}${l('Objetivo no LinkedIn', p.objetivo)}${l('Tom de voz', p.tom)}${l('Frequência de posts', p.frequencia)}${l('Temas', p.temas)}${l('Evitar', p.evitar)}${l('Site', p.links.site)}${l('Portfólio', p.links.portfolio)}
 ${p.pilares.length ? `## Pilares de conteúdo\n${p.pilares.map(x => `- **${x.tema}**${x.por_que ? `: ${x.por_que}` : ''}${x.ideias.length ? `\n${x.ideias.map(i => `  - ${i}`).join('\n')}` : ''}`).join('\n')}\n` : ''}
-## Identidade visual
+${(p.exemplos || []).length ? `## Exemplos do tom (posts antigos da própria pessoa)\n${p.exemplos.slice(0, 3).map(x => `> ${x.texto.slice(0, 600).replace(/\n+/g, ' ')}`).join('\n\n')}\n\n` : ''}${(p.refsTxt || []).length ? `## Referências de estrutura (posts de OUTRAS pessoas: imite só a estrutura, nunca copie frases nem ideias)\n${p.refsTxt.slice(0, 3).map(x => `> ${x.texto.slice(0, 400).replace(/\n+/g, ' ')}${x.nota ? ` (o que ela gostou: ${x.nota})` : ''}`).join('\n\n')}\n\n` : ''}## Identidade visual
 ${l('Cores', cores)}${l('Fontes', [p.marca.fontes.titulo && `títulos em ${p.marca.fontes.titulo}`, p.marca.fontes.texto && `texto em ${p.marca.fontes.texto}`].filter(Boolean).join(', '))}${l('Estilo', p.marca.estilo)}
 Use estes dados para escolher assuntos, tom e cores. Não invente nada sobre a pessoa além do que está aqui.
 `

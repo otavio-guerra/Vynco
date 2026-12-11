@@ -11,7 +11,7 @@ const C = require('../config.js')
 const S = require('../segredos.js')
 const M = require('../midia.js')
 
-const PROVEDORES = { magnific: require('./provedores/magnific.js') }
+const PROVEDORES = { magnific: require('./provedores/magnific.js'), local: require('./provedores/local.js') }
 const DIR = C.ws('imagens'), TAREFAS = path.join(DIR, 'tarefas.json'), CUSTOS = path.join(DIR, 'custos.json')
 const VALIDADE = 28 * 60 * 1000   // os links do provedor vencem em 30 min: depois disso, a tarefa é dada como perdida
 const VALIDADE_VIDEO = 60 * 60 * 1000   // vídeo demora mais para ficar pronto (o link vence 30 min depois de pronto)
@@ -30,7 +30,7 @@ function uso() {
 }
 function lista() { return ler(TAREFAS, []).slice(0, 20) }
 function provedores() {
-  return Object.values(PROVEDORES).map(p => ({ id: p.id, nome: p.nome, site: p.site, docs: p.docs, chaveUrl: p.chaveUrl, nota: p.nota, recursos: p.recursos, temChave: !!chave(p.id) }))
+  return Object.values(PROVEDORES).map(p => ({ id: p.id, nome: p.nome, site: p.site, docs: p.docs, chaveUrl: p.chaveUrl, nota: p.nota, recursos: p.recursos, semChave: !!p.semChave, disponivel: p.disponivel ? p.disponivel() : true, temChave: p.semChave ? true : !!chave(p.id) }))
 }
 async function salvarChave(id, valor) {
   const p = provedor(id); valor = String(valor || '').trim()
@@ -58,7 +58,7 @@ function estimar({ provedor: id, op, params = {}, origem, versoes = 1 }) {
 async function pedir(pedido) {
   const { provedor: id, op } = pedido, p = provedor(id)
   if (!p.recursos[op]) throw new Error('operação não disponível neste provedor')
-  const k = chave(id); if (!k) throw new Error(`Salve a chave da API do ${p.nome} em Ajustes antes.`)
+  const k = p.semChave ? null : chave(id); if (!p.semChave && !k) throw new Error(`Salve a chave da API do ${p.nome} em Ajustes antes.`)
   const params = { ...(pedido.params || {}) }
   if (op === 'gerar' && !String(params.prompt || '').trim()) throw new Error('Descreva a imagem que você quer.')
   if (op === 'video') {
@@ -68,8 +68,8 @@ async function pedir(pedido) {
     if (o && o.largura && (o.largura < 300 || o.altura < 300)) throw new Error('A imagem precisa ter pelo menos 300 × 300 pixels.')
   }
   const est = estimar(pedido), u = est.uso
-  if (u.operacoes + est.versoes > u.limiteMensal) throw new Error(`Isso passaria do limite de ${u.limiteMensal} operações neste mês (já foram ${u.operacoes}). Dá para mudar o limite em Ajustes.`)
-  if (est.total != null && u.gasto + est.total > u.orcamentoMensal) throw new Error(`Isso passaria do orçamento de €${u.orcamentoMensal} neste mês (estimativa já usada: €${u.gasto}). Dá para mudar em Ajustes.`)
+  if (!p.semChave && u.operacoes + est.versoes > u.limiteMensal) throw new Error(`Isso passaria do limite de ${u.limiteMensal} operações neste mês (já foram ${u.operacoes}). Dá para mudar o limite em Ajustes.`)
+  if (!p.semChave && est.total != null && u.gasto + est.total > u.orcamentoMensal) throw new Error(`Isso passaria do orçamento de €${u.orcamentoMensal} neste mês (estimativa já usada: €${u.gasto}). Dá para mudar em Ajustes.`)
   const o = origemDe(pedido.origem)
   if (op === 'melhorar' && o && o.largura) {
     const f = parseInt(params.scale_factor || '2x'), max = p.recursos.melhorar.maxPixels
@@ -84,7 +84,7 @@ async function pedir(pedido) {
     try {
       const t = await p.iniciar(op, params, k, imagem)
       job.itens.push({ ...t, estado: 'rodando' })
-      custos.push({ quando: new Date().toISOString(), provedor: id, op, valor: est.valor, aPartir: !!est.aPartir, tarefa: t.tarefa, job: job.id })
+      if (!p.semChave) custos.push({ quando: new Date().toISOString(), provedor: id, op, valor: est.valor, aPartir: !!est.aPartir, tarefa: t.tarefa, job: job.id })
     } catch (e) {
       if (!job.itens.length) throw e   // a primeira falhou: nada foi pedido
       job.itens.push({ estado: 'falhou', erro: e.message })
@@ -106,7 +106,7 @@ async function rodada() {
     const todas = ler(TAREFAS, []), vivas = todas.filter(j => j.estado === 'rodando')
     if (!vivas.length) { clearInterval(laco); laco = null; return }
     for (const job of vivas) {
-      const p = PROVEDORES[job.provedor], k = chave(job.provedor)
+      const p = PROVEDORES[job.provedor], k = p?.semChave ? 'local' : chave(job.provedor)
       for (const item of job.itens.filter(i => i.estado === 'rodando')) {
         if (Date.now() - job.criado > (job.op === 'video' ? VALIDADE_VIDEO : VALIDADE)) { Object.assign(item, { estado: 'falhou', erro: 'O tempo acabou: os links do provedor vencem em 30 minutos.' }); continue }
         if (!p || !k) { Object.assign(item, { estado: 'falhou', erro: 'A chave do provedor foi removida.' }); continue }
@@ -115,6 +115,7 @@ async function rodada() {
           if (r.estado === 'pronto') {
             const arquivos = []
             for (const [n, url] of (r.urls || []).entries()) arquivos.push(await baixar(job, url, n))
+            for (const [n, arq] of (r.locais || []).entries()) { arquivos.push(guardarLocal(job, arq, n)); try { fs.rmSync(path.dirname(arq), { recursive: true, force: true }) } catch {} }
             Object.assign(item, { estado: 'pronto', arquivos })
           } else if (r.estado === 'falhou') Object.assign(item, { estado: 'falhou', erro: r.erro })
         } catch (e) { if (e.status === 401 || e.status === 403) Object.assign(item, { estado: 'falhou', erro: e.message }) }   // erro passageiro: tenta na próxima rodada
@@ -143,6 +144,11 @@ async function baixar(job, url, n) {
   return item.arquivo
 }
 
+// resultado de um provedor local: já está no disco, só vai para a biblioteca
+function guardarLocal(job, arq, n) {
+  const base = `${path.basename(job.origem || 'imagem').replace(/\.[^.]+$/, '')}-melhorada`
+  return M.guardar(`${base}${n ? '-' + (n + 1) : ''}.png`, fs.readFileSync(arq), { origem: 'local', provedor: 'No seu PC', op: job.op, mae: job.origem || undefined, tarefa: job.id, custo: { valor: 0, moeda: 'EUR', estimado: false } }).arquivo
+}
 // ao subir o servidor, retoma o que ficou em andamento
 function retomar() { if (ler(TAREFAS, []).some(j => j.estado === 'rodando')) acordar() }
 

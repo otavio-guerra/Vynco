@@ -12,6 +12,7 @@ const PERFIS = require('./perfis.js')
 const arq = id => path.join(C.ws('perfis'), id, 'rede.json')
 const ler = (p, d) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')) } catch { return d } }
 const txt = (v, n = 300) => String(v ?? '').trim().slice(0, n)
+const longos = (v, n) => (Array.isArray(v) ? v : []).map(x => txt(x, 320)).filter(Boolean).slice(0, n)
 const lista = (v, n) => (Array.isArray(v) ? v : []).map(x => txt(x, 140)).filter(Boolean).slice(0, n)
 const buscaPessoas = q => 'https://www.linkedin.com/search/results/people/?keywords=' + encodeURIComponent(q)
 const buscaVagas = (q, local) => 'https://www.linkedin.com/jobs/search/?keywords=' + encodeURIComponent(q) + (local ? '&location=' + encodeURIComponent(local) : '')
@@ -90,7 +91,7 @@ function buscar(id, agente, perguntar, { tipo = 'ambos', local = '', modalidade 
 // O Vynco não lê nem envia nada no LinkedIn: a pessoa manda o convite lá e anota aqui, para acompanhar quem aceitou
 // e lembrar de retirar os convites parados (muitos convites sem resposta pesam contra a conta).
 const arqConv = id => path.join(C.ws('perfis'), id, 'convites.json')
-const ESTADOS = ['enviado', 'aceito', 'sem-resposta', 'retirado']
+const ESTADOS = ['enviado', 'aceito', 'conversando', 'sem-resposta', 'retirado']
 const convites = id => ler(arqConv(id), [])
 function anotarConvite(id, b = {}) {
   const l = convites(id)
@@ -109,17 +110,18 @@ function anotarConvite(id, b = {}) {
 // ---------------------------------------------------------------- candidaturas que você mandou
 // Mesma ideia dos convites: a pessoa se candidata no site da vaga e anota aqui para acompanhar.
 const arqCand = id => path.join(C.ws('perfis'), id, 'candidaturas.json')
-const ESTADOS_CAND = ['enviada', 'entrevista', 'proposta', 'recusada', 'sem-resposta', 'desisti']
+const ESTADOS_CAND = ['salva', 'enviada', 'entrevista', 'proposta', 'recusada', 'sem-resposta', 'desisti']
 const candidaturas = id => ler(arqCand(id), [])
 function anotarCandidatura(id, b = {}) {
   const l = candidaturas(id)
   if (b.acao === 'add') {
     const vaga = txt(b.vaga, 140); if (!vaga) throw new Error('Diga qual é a vaga.')
     const link = /^https?:\/\//i.test(String(b.link || '')) ? txt(b.link, 500) : ''
-    l.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), vaga, empresa: txt(b.empresa, 100), link, nota: Number.isInteger(b.nota) ? Math.max(0, Math.min(10, b.nota)) : null, quando: new Date().toISOString(), estado: 'enviada' })
+    l.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), vaga, empresa: txt(b.empresa, 100), link, nota: Number.isInteger(b.nota) ? Math.max(0, Math.min(10, b.nota)) : null, quando: new Date().toISOString(), estado: b.estado === 'salva' ? 'salva' : 'enviada' })
   } else {
     const c = l.find(x => x.id === b.id); if (!c) throw new Error('candidatura não encontrada')
     if (b.acao === 'estado') { if (!ESTADOS_CAND.includes(b.estado)) throw new Error('estado desconhecido'); c.estado = b.estado; c.mudou = new Date().toISOString() }
+    else if (b.acao === 'anotacao') c.anotacao = txt(b.texto, 1000)   // suas anotações sobre a vaga (só ficam no seu PC)
     else if (b.acao === 'remover') l.splice(l.indexOf(c), 1)
     else throw new Error('ação desconhecida')
   }
@@ -128,4 +130,37 @@ function anotarCandidatura(id, b = {}) {
 }
 const estado = () => JOB && { id: JOB.id, tipo: JOB.tipo, estado: JOB.estado, erro: JOB.erro, inicio: JOB.inicio }
 
-module.exports = { carregar, buscar, estado, conferir, buscaPessoas, buscaVagas, convites, anotarConvite, candidaturas, anotarCandidatura }
+// ---------------------------------------------------------------- preparar uma candidatura (a IA ajuda, a pessoa envia)
+// Sai só do perfil e da vaga: nada de experiência inventada. O que faltar no perfil vira um aviso, não um texto falso.
+function preparar(id, agente, perguntar, b = {}) {
+  if (JOB && JOB.estado === 'rodando') throw new Error('A sua IA já está trabalhando na Rede. Espere terminar.')
+  const l = candidaturas(id), c = l.find(x => x.id === b.id); if (!c) throw new Error('candidatura não encontrada')
+  const p = PERFIS.carregar(id)
+  if (!p.area && !p.sobre) throw new Error('Conte a sua área e um pouco sobre você em Estratégia antes.')
+  const v = (carregar(id).vagas || []).find(x => x.titulo === c.vaga && (x.empresa || '') === (c.empresa || '')) || {}
+  const det = [v.local && `Local: ${v.local}`, v.modalidade && `Modalidade: ${v.modalidade}`, v.nivel && `Nível: ${v.nivel}`, (v.requisitos || []).length && `Requisitos: ${v.requisitos.join('; ')}`, (v.diferenciais || []).length && `Diferenciais: ${v.diferenciais.join('; ')}`, v.por_que && `Resumo: ${v.por_que}`].filter(Boolean).join('\n')
+  const pr = `Ajude uma pessoa a se preparar para uma vaga. Responda em português do Brasil.
+
+${PERFIS.resumo(p)}
+
+Vaga: "${c.vaga}"${c.empresa ? ` na empresa "${c.empresa}"` : ''}.
+${det || 'Sem mais detalhes da vaga.'}
+
+Regras: use SÓ o que está no perfil acima. Não invente experiência, empresas, números, cursos nem resultados. Se faltar algo importante no perfil para esta vaga, diga o que falta em "falta" em vez de inventar.
+
+Responda só com JSON:
+{"resumo": "um parágrafo curto do perfil da pessoa adaptado a esta vaga", "carta": ["de 3 a 5 pontos para a carta ou a mensagem para quem recruta"], "perguntas": ["de 3 a 5 perguntas que a pessoa pode fazer na entrevista"], "falta": ["o que falta no perfil para esta vaga (pode ser vazio)"]}`
+  JOB = { id, tipo: 'preparar', estado: 'rodando', inicio: Date.now() }
+  const J = JOB
+  perguntar(agente, pr, { timeout: 300000 }).then(saida => {
+    const r = PERFIS.extrairJSON(saida), l2 = candidaturas(id), c2 = l2.find(x => x.id === b.id)
+    if (!c2) throw new Error('A candidatura foi apagada.')
+    c2.prep = { resumo: txt(r.resumo, 900), carta: longos(r.carta, 6), perguntas: longos(r.perguntas, 6), falta: longos(r.falta, 5), quando: new Date().toISOString() }
+    if (!c2.prep.resumo && !c2.prep.carta.length) throw new Error('A IA não devolveu a preparação. Tente de novo.')
+    fs.writeFileSync(arqCand(id), JSON.stringify(l2, null, 2), 'utf8')
+    Object.assign(J, { estado: 'pronto' })
+  }).catch(e => Object.assign(J, { estado: 'falhou', erro: e.message }))
+  return { estado: 'rodando' }
+}
+
+module.exports = { carregar, buscar, preparar, estado, conferir, buscaPessoas, buscaVagas, convites, anotarConvite, candidaturas, anotarCandidatura }
