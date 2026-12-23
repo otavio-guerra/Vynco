@@ -26,9 +26,11 @@ function atualizarHumor() {
   if (!['fila', 'rotinas', 'ajustes', 'biblioteca', 'editor', 'perfil', 'rede', 'calendario'].includes(atual?.dataset.scene)) return
   humor(FILA.some(CONTA.pendente) ? 'waiting' : FILA.some(CONTA.pronto) ? 'live' : 'neutral')
 }
+// post em pasta: "file" é a pasta (é ela que se publica); o que dá para mostrar é a mídia de dentro
+const midiaDe = i => arquivo(i.pasta && (i.arquivos || [])[0] || i.file)
 const capa = i => i.formato === 'texto' ? wire('texto', { texto: (i.caption || '').slice(0, 160) })
   : i.cover ? `<img src="${arquivo(i.cover)}" alt="" loading="lazy">${i.formato === 'multi' ? `<span class="wf-badge">${(i.arquivos || []).length} IMAGENS</span>` : i.formato === 'artigo' ? `<span class="wf-badge">LINK</span>` : ''}`
-  : i.formato === 'video' && i.file && !DEMO ? `<video src="${arquivo(i.file)}" muted preload="metadata"></video>` : wire(i.formato || 'imagem', { paginas: i.paginas, n: (i.arquivos || []).length || undefined })
+  : i.formato === 'video' && i.file && !DEMO ? `<video src="${midiaDe(i)}#t=1" muted preload="metadata"></video>` : wire(i.formato || 'imagem', { paginas: i.paginas, n: (i.arquivos || []).length || undefined })
 // mídia da prévia no feed: como o LinkedIn mostra cada formato
 function midiaFeed(i) {
   if (i.formato === 'texto') return ''
@@ -41,7 +43,7 @@ function midiaFeed(i) {
     const art = i.artigo || {}
     return `<div class="fp-media fp-link">${i.cover ? `<img src="${arquivo(i.cover)}" alt="">` : wire('artigo')}<span><b>${esc(art.titulo || 'Título do artigo')}</b><small>${esc(dominio(art.url) || 'site.com')}</small></span></div>`
   }
-  const media = i.formato === 'video' && i.file && !DEMO ? `<video src="${arquivo(i.file)}" controls preload="metadata"></video>` : i.formato === 'gif' && i.file && !DEMO ? `<img src="${arquivo(i.file)}" alt="Prévia de ${esc(i.title)}">` : i.cover ? `<img src="${arquivo(i.cover)}" alt="Prévia de ${esc(i.title)}">` : wire(i.formato || 'imagem', { paginas: i.paginas })
+  const media = i.formato === 'video' && i.file && !DEMO ? `<video src="${midiaDe(i)}" controls preload="metadata"></video>` : i.formato === 'gif' && i.file && !DEMO ? `<img src="${midiaDe(i)}" alt="Prévia de ${esc(i.title)}">` : i.cover ? `<img src="${arquivo(i.cover)}" alt="Prévia de ${esc(i.title)}">` : wire(i.formato || 'imagem', { paginas: i.paginas })
   return `<div class="fp-media">${media}${['carrossel', 'documento'].includes(i.formato) ? `<span class="fp-pages">${i.paginas ? i.paginas + ' páginas' : 'Documento'}</span>` : ''}</div>`
 }
 // legenda como o LinkedIn mostra: hashtags e links em destaque (o texto já vem escapado)
@@ -695,7 +697,7 @@ function desenharResumoPf() {
   const box = $('[data-pf-resumo]'); if (!box) return
   const V = vcDoPerfil(PF, PF.nome || ST?.linkedin?.name || '')
   const parte = (passo, txt, vazio) => `<button type="button" class="vc-parte${txt ? '' : ' vazio'}" data-pf-ir="${passo}">${esc(txt || vazio)}</button>`
-  box.innerHTML = `<header class="ed-box-h"><h3>Sua estratégia em uma frase</h3><span class="fine">toque numa parte para mudar</span></header><p class="pf-frase">${vcFrase(V, parte)}</p>`
+  box.innerHTML = `<header class="ed-box-h"><h3>Sua estratégia em uma frase</h3><button class="btn sm" type="button" data-triagem>Responder a triagem completa</button></header><p class="pf-frase">${vcFrase(V, parte)}</p><p class="fine">Toque numa parte da frase para ir direto à pergunta dela.</p>`
 }
 async function desenharRitmo() {
   const box = $('[data-pf-ritmo]'); if (!box) return
@@ -823,10 +825,7 @@ $('[data-scene=perfil]').addEventListener('click', async e => {
   if (t.dataset.plTirar != null) { PF.pilares.splice(+t.dataset.plTirar, 1); pfMudou(); return desenharPilares() }
   if (t.dataset.ideia) { const [k, n] = t.dataset.ideia.split(':').map(Number), ideia = PF.pilares[k].ideias[n]; return abrirEditor({ titulo: ideia.slice(0, 80), legenda: '' , dica: `Ideia do pilar "${PF.pilares[k].tema}": ${ideia}` }) }
   if (t.dataset.aplicar) return aplicarSugestao(t.dataset.aplicar)
-  if (t.matches('[data-pf-ir]')) {
-    if (pfSujo) await salvarPerfil({ quieto: true })
-    VC_EDITAR = { passo: +t.dataset.pfIr, id: PF.id }; voltarPara = 'perfil'; Som.tique(); return cena('voce')
-  }
+  if (t.matches('[data-pf-ir]')) return abrirTriagem(t.dataset.pfIr)
   if (t.matches('[data-pf-analisar]')) return analisarPerfil()
   if (t.matches('[data-pf-salvar]')) return salvarPerfil()
 })

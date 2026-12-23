@@ -35,6 +35,7 @@ async function carregarRede() {
   RD_P = { ...RD_P, ...(RD.rede.prefs || {}) }
   $('[data-rd=local]').value = RD_P.local || ''
   desenharRede()
+  if (CO_IR) { CO_IR = false; $('[data-rd-tabs="vagas"]').scrollIntoView({ block: 'start' }) }
   if (RD.estado?.estado === 'rodando') acompanharRede()
 }
 function desenharRede() {
@@ -112,6 +113,7 @@ const VG_DESC = () => { try { return JSON.parse(store.get('vgDesc', '[]')) } cat
 let VG_VER_DESC = false
 const semAc = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const bate = (valor, escolha) => !escolha || !valor || semAc(valor).includes(semAc(escolha)) || semAc(escolha).includes(semAc(valor))
+let CO_IR = false   // vindo do aviso do Início: desce até a lista
 const RD_TAB = { conexoes: 'sugestoes', vagas: 'vagas' }
 function aplicarAbas() {
   if (!RD) return
@@ -127,6 +129,7 @@ function aplicarAbas() {
     })
     $$('[data-rd-sec]', pagEl).forEach(sec => { sec.hidden = sec.dataset.rdSec !== RD_TAB[pag] })
   }
+  if (RD.carreira && RD_TAB.vagas === 'candidaturas' && RD_FOCO === 'vagas' && atual?.dataset.scene === 'rede') store.set('coVistas', JSON.stringify(RD.carreira.vagas.map(v => v.link)))   // o Início só avisa das que você ainda não viu
 }
 function irAba(pag, v) { RD_TAB[pag] = v; aplicarAbas() }
 document.addEventListener('click', e => { const b = e.target.closest('[data-rd-tab]'); if (!b) return; Som.tique(); irAba(b.closest('[data-rd-tabs]').dataset.rdTabs, b.dataset.rdTab) })
@@ -279,6 +282,42 @@ function desenharBuscasVagas() {
     <div class="rd-bg">${g.map(([t, ic, sub, qs]) => `<div class="rd-bgrupo"><span class="rd-bt">${icr(ic)}<b>${t}</b><small>${esc(sub)}</small></span><div class="chips">${qs.map(x => `<a class="chip-link" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.q)}${icr('externo', 'icr mini')}</a>`).join('')}</div></div>`).join('')}</div>`
 }
 
+// o que o career-ops deixou pronto neste PC: kits para enviar e vagas novas da busca dele (só leitura)
+const semQuery = u => String(u || '').split('?')[0]
+function doCareerOps(rd) {
+  const c = rd?.carreira; if (!c) return { kits: [], vagas: [], novas: 0 }
+  const minhas = new Map((rd.candidaturas || []).filter(x => x.link).map(x => [semQuery(x.link), x.estado])), vistas = JSON.parse(store.get('coVistas', '[]'))
+  const vagas = c.vagas.filter(v => !minhas.has(semQuery(v.link)))
+  return { kits: c.kits.filter(k => ['salva', undefined].includes(minhas.get(semQuery(k.link)))), vagas, novas: vagas.filter(v => !vistas.includes(v.link)).length }
+}
+function blocoCareerOps() {
+  const { kits, vagas } = doCareerOps(RD); if (!kits.length && !vagas.length) return ''
+  return `<div class="co">${kits.length ? `<header class="rd-h"><h2>${icr('carta')}Kits prontos para enviar</h2><span class="tag">${kits.length}</span></header>
+    <p class="fine">Feitos pelo career-ops. Leia, ajuste e envie você, no site da vaga.</p>
+    ${kits.map(k => `<article class="co-kit" data-co-kit="${esc(k.id)}"><b>${esc(k.vaga)}</b><small>${esc(k.empresa)}${k.prazo ? ` · inscrições até ${esc(k.prazo)}` : ''}</small>
+      ${k.vencido ? `<p class="kb-lembra">${icr('relogio')}O prazo já passou. Confira no site se ainda aceita.</p>` : ''}
+      <details class="kb-prep"><summary>Ler o kit</summary><p class="co-txt">${esc(k.texto)}</p></details>
+      <span class="kb-a">${k.link ? `<a class="btn sm" href="${esc(urlOk(k.link))}" target="_blank" rel="noopener">Abrir vaga ↗</a>` : ''}${k.carta ? '<button class="btn sm" type="button" data-co="copiar">Copiar carta</button>' : ''}<button class="btn sm" type="button" data-co="enviada">Já enviei</button><button class="link soft" type="button" data-co="desisti">Não vou enviar</button></span></article>`).join('')}` : ''}
+    ${vagas.length ? `<details class="co-vagas"${kits.length ? '' : ' open'}><summary><b>Vagas novas da busca</b> <span class="tag">${vagas.length}</span></summary>
+      <p class="fine">Achadas pelo career-ops e ainda sem avaliação. Confira se é remota antes de investir tempo.</p>
+      <ul>${vagas.map(v => `<li data-co-vaga="${esc(v.link)}"><span><a class="link" href="${esc(urlOk(v.link))}" target="_blank" rel="noopener">${esc(v.vaga)}</a><small>${esc(v.empresa)}</small></span><button class="btn sm" type="button" data-co="salvar" aria-label="Salvar ${esc(v.vaga)}">Salvar</button></li>`).join('')}</ul></details>` : ''}</div>`
+}
+document.addEventListener('click', async e => {
+  const b = e.target instanceof Element && e.target.closest('[data-co]'); if (!b) return
+  const acao = b.dataset.co
+  if (acao === 'salvar') {
+    const v = RD.carreira.vagas.find(x => x.link === b.closest('[data-co-vaga]').dataset.coVaga)
+    if (await anotarCand({ acao: 'add', estado: 'salva', ...v })) { Som.tique(); $('.co-vagas')?.setAttribute('open', ''); pill('Vaga salva', 'Ela está em "Salvas", nas suas candidaturas.', 'var(--green)') }
+    return
+  }
+  const k = RD.carreira.kits.find(x => x.id === b.closest('[data-co-kit]').dataset.coKit)
+  if (acao === 'copiar') { try { await navigator.clipboard.writeText(k.carta); pill('Carta copiada', 'Revise antes de enviar.', 'var(--green)') } catch { pill('Não consegui copiar', '', 'var(--amber)') } return }
+  // a situação fica no Vynco; o career-ops não é alterado
+  const minha = () => (RD.candidaturas || []).find(c => k.link ? semQuery(c.link) === semQuery(k.link) : c.vaga === k.vaga && c.empresa === k.empresa)
+  if (!minha() && !(await anotarCand({ acao: 'add', estado: 'salva', vaga: k.vaga, empresa: k.empresa, link: k.link }))) return
+  if (await anotarCand({ acao: 'estado', id: minha().id, estado: acao })) { Som.liga(); pill(acao === 'enviada' ? 'Candidatura anotada' : 'Kit deixado de lado', acao === 'enviada' ? 'Boa! O Vynco avisa se ficar sem resposta.' : 'Ela foi para "Desisti".', 'var(--green)') }
+})
+
 // candidaturas que você mandou (anotadas à mão)
 const CD_EST = [['salva', 'Salva'], ['enviada', 'Enviada'], ['entrevista', 'Entrevista'], ['proposta', 'Proposta'], ['recusada', 'Recusada'], ['sem-resposta', 'Sem resposta'], ['desisti', 'Desisti']]
 function desenharCandidaturas() {
@@ -287,11 +326,11 @@ function desenharCandidaturas() {
   const respondidas = l.filter(c => ['entrevista', 'proposta', 'recusada'].includes(c.estado)).length
   const paradas = l.filter(c => c.estado === 'enviada' && diasDesde(c.quando) >= 10)
   const quandoTxt = d => d < 1 ? 'hoje' : d === 1 ? 'ontem' : 'há ' + d + ' dias'
-  box.innerHTML = `<header class="rd-h"><h2>${icr('pasta')}Candidaturas que você mandou</h2>${l.length ? `<span class="tag">${l.length}</span>` : ''}</header>
+  box.innerHTML = blocoCareerOps() + `<header class="rd-h"><h2>${icr('pasta')}Candidaturas que você mandou</h2>${l.length ? `<span class="tag">${l.length}</span>` : ''}</header>
     <p class="fine">O Vynco não se candidata por você. Candidate-se no site da vaga e anote aqui para acompanhar cada uma.</p>
     ${l.length ? `<p class="kb-resumo"><b>${l.filter(c => c.estado !== 'salva').length}</b> enviadas · <b>${l.length ? Math.round(100 * respondidas / Math.max(1, l.filter(c => c.estado !== 'salva').length)) : 0}%</b> com resposta.</p>` : ''}
     ${paradas.length ? `<p class="cv-alerta">${icr('relogio')}${paradas.length} ${paradas.length === 1 ? 'candidatura está' : 'candidaturas estão'} sem resposta há mais de 10 dias. Uma mensagem curta e educada para quem recruta pode destravar: diga a vaga, por que você combina e que segue à disposição.</p>` : ''}
-    <form class="cv-add" data-cd-add><input name="vaga" maxlength="140" autocomplete="off" placeholder="Vaga (ex.: Product designer pleno)" aria-label="Vaga"><input name="empresa" maxlength="100" autocomplete="off" placeholder="Empresa" aria-label="Empresa"><button class="btn sm" type="submit">Anotar candidatura</button>${l.length ? '<button class="link" type="button" data-cd-csv>Baixar CSV</button>' : ''}</form>
+    <form class="cv-add" data-cd-add><input name="vaga" maxlength="140" autocomplete="off" placeholder="Vaga (ex.: Product designer pleno)" aria-label="Vaga"><input name="empresa" maxlength="100" autocomplete="off" placeholder="Empresa" aria-label="Empresa"><button class="btn sm" type="submit">Anotar candidatura</button><button class="link" type="button" data-cd-co title="Lê a lista do career-ops neste PC. Não muda nada lá.">Trazer do career-ops</button>${l.length ? '<button class="link" type="button" data-cd-csv>Baixar CSV</button>' : ''}</form>
     ${l.length ? quadro(CD_COLS, l, c => { const d = diasDesde(c.mudou || c.quando), prox = CD_PROX[c.estado], retorno = new Date(Date.parse(c.mudou || c.quando) + 10 * 864e5)
       return `<li class="kb-card" data-cd="${c.id}"><b>${c.link ? `<a class="link" href="${esc(urlOk(c.link))}" target="_blank" rel="noopener">${esc(c.vaga)}</a>` : esc(c.vaga)}</b><small>${[c.empresa, quandoTxt(diasDesde(c.quando))].filter(Boolean).map(esc).join(' · ')}</small>
         ${c.estado === 'enviada' ? (d >= 10 ? `<p class="kb-lembra">${icr('relogio')}Sem resposta ${haDias(d)}. Mande uma mensagem curta para quem recruta.</p>` : `<p class="kb-data">Retorno: ${retorno.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}</p>`) : ''}
@@ -307,6 +346,11 @@ document.addEventListener('submit', async e => {
   if (await anotarCand({ acao: 'add', vaga: e.target.vaga.value.trim(), empresa: e.target.empresa.value.trim() })) { Som.tique(); pill('Candidatura anotada', 'Atualize a situação quando tiver resposta.', 'var(--green)') }
 })
 document.addEventListener('click', async e => {
+  const co = e.target.closest('[data-cd-co]'); if (co) {
+    co.disabled = true
+    try { const r = await api('/api/rede/career-ops', {}); RD.candidaturas = r.candidaturas; desenharCandidaturas(); aplicarAbas(); Som.liga(); pill('career-ops em dia', r.novas || r.atualizadas ? `${r.novas} ${r.novas === 1 ? 'nova' : 'novas'} · ${r.atualizadas} ${r.atualizadas === 1 ? 'atualizada' : 'atualizadas'}` : 'Nada novo por lá.', 'var(--green)') } catch (x) { falha(x); co.disabled = false }
+    return
+  }
   const fora = e.target.closest('[data-cd-fora]'), csv = e.target.closest('[data-cd-csv]'), anota = e.target.closest('[data-vg-anota]')
   const sv = e.target.closest('[data-vg-salvar]'); if (sv) { const v = RD.rede.vagas[+sv.dataset.vgSalvar]; if (await anotarCand({ acao: 'add', estado: 'salva', vaga: v.titulo, empresa: v.empresa || '', link: v.link || '' })) { Som.tique(); pill('Vaga salva', 'Ela está em "Salvas", nas suas candidaturas.', 'var(--green)'); sv.outerHTML = '<span class="rd-ok ok">salva</span>' } return }
   const dc = e.target.closest('[data-vg-desc]'); if (dc) { const k = chaveVaga(RD.rede.vagas[+dc.dataset.vgDesc]), l = VG_DESC(), sai = !l.includes(k); store.set('vgDesc', JSON.stringify(sai ? [...l, k].slice(-300) : l.filter(x => x !== k))); Som.tique(); if (sai) pill('Vaga descartada', 'Ela não aparece mais, nem nas próximas buscas.', 'var(--amber)', { rotulo: 'Desfazer', fn: () => { store.set('vgDesc', JSON.stringify(VG_DESC().filter(x => x !== k))); desenharRede() } }); return desenharRede() }

@@ -267,12 +267,12 @@ async function carregarCalendario() {
   desenharCalendario(); contarFila(); desenharAgAba()
 }
 function desenharAgAba() {
-  const noar = AG_ABA === 'noar', pub = FILA.filter(i => i.published).sort((a, b) => String(b.published.quando || '').localeCompare(String(a.published.quando || '')))
+  const noar = AG_ABA === 'noar', pub = noArTodos()
   $$('[data-ag]').forEach(b => b.toggleAttribute('aria-current', b.dataset.ag === AG_ABA))
   const n = $('[data-ag-n]'); n.hidden = !pub.length; n.textContent = pub.length
   for (const sel of ['.cal-legenda', '.cal-grid', '.cal-nav', '.cal-filtros']) { const el = $('[data-scene=calendario] ' + sel); if (el) el.hidden = noar }
   const box = $('[data-ag-noar]'); box.hidden = !noar
-  if (noar) box.innerHTML = pub.length ? `<p class="fine noar-nota">O LinkedIn não deixa apps lerem curtidas, comentários ou alcance. Abra o post, veja os números e anote aqui: assim o Vynco mostra o que funciona melhor.</p>${resumoResultados(pub)}` + pub.map(i => `<article class="noar-it glass"><div class="noar-capa">${capa(i)}</div><span><b>${esc(i.title)}</b><small>${FMT_TXT[i.formato] || ''} · publicado ${i.published.quando ? new Date(i.published.quando).toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' }) : ''}</small></span>${i.published.link ? `<a class="btn sm" href="${esc(urlOk(i.published.link))}" target="_blank" rel="noopener">Ver no LinkedIn ↗</a>` : ''}${blocoResultado(i)}</article>`).join('')
+  if (noar) box.innerHTML = pub.length ? `${painelNumeros()}${resumoResultados(pub)}` + pub.map(i => `<article class="noar-it glass"><div class="noar-capa">${capa(i)}</div><span><b>${esc(i.title)}</b><small>${FMT_TXT[i.formato] || ''} · publicado ${i.published.quando ? new Date(i.published.quando).toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' }) : ''}</small></span>${i.published.link ? `<a class="btn sm" href="${esc(urlOk(i.published.link))}" target="_blank" rel="noopener">Ver no LinkedIn ↗</a>` : ''}${blocoResultado(i)}</article>`).join('')
     : `<div class="empty"><h3>Nada publicado ainda.</h3><p>Quando um post for ao ar, ele aparece aqui com a data e o link.</p><div class="cta small"><button class="btn sm accent" data-view="fila">Ir para Revisar</button></div></div>`
   if (noar) $('[data-cal-titulo]').textContent = 'No ar.'
   $('[data-cal-sub]').textContent = noar ? (pub.length ? `${pub.length} ${pub.length === 1 ? 'post publicado' : 'posts publicados'} pelo Vynco.` : 'O que foi ao ar aparece aqui.') : $('[data-cal-sub]').textContent
@@ -386,7 +386,7 @@ async function tirarDaAgenda(k) {
   try { await api('/api/agendar', { kind: i.kind, id: i.id, quando: null }); Som.desliga(); pill('Fora da agenda', i.title, 'var(--amber)', antes && new Date(antes) > new Date() ? { rotulo: 'Desfazer', fn: voltar } : null); await (atual?.dataset.scene === 'calendario' ? carregarCalendario() : carregarFila()) } catch (e) { falha(e) }
 }
 function abrirNaFila(k) {
-  const i = itemDe(k); if (!i) return
+  const i = itemDe(k) || SEM_PECA.find(x => chaveIt(x) === k); if (!i) return
   if (i.published) { AG_ABA = 'noar'; voltarPara = null; return cena('calendario') }
   FILTRO = CONTA.pendente(i) ? 'pendente' : CONTA.pronto(i) ? 'pronto' : CONTA.publicado(i) ? 'publicado' : 'todos'
   foco = Math.max(0, visiveis().findIndex(x => chaveIt(x) === k)); verMais = false
@@ -1209,14 +1209,46 @@ document.addEventListener('click', async e => {
 })
 
 // ---------------------------------------------------------------- resultados anotados por você (Fase 4.1) e "repostar daqui a 3 meses" (4.4)
-let RESULT = {}
+let RESULT = {}, NUMS = null, SEM_PECA = []
+// o que foi ao ar, do mais novo ao mais antigo, com o formato que saiu de verdade no LinkedIn (a peça daqui pode ser só a capa)
+const noArTodos = () => [...FILA.filter(i => i.published), ...SEM_PECA].map(i => ({ ...i, formato: { documento: 'carrossel' }[i.published.formato] || i.published.formato || (/\.gif$/i.test(i.published.imagem) ? 'gif' : i.formato) }))
+  .sort((a, b) => String(b.published.quando || '').localeCompare(String(a.published.quando || '')))
+const LI_ANALISES = 'https://www.linkedin.com/analytics/creator/content/'
 const fmtN = n => n == null ? '—' : Number(n).toLocaleString('pt-BR')
-async function carregarResultados() { try { RESULT = (await api('/api/resultados')).itens || {} } catch { RESULT = {} } }
-const taxa = r => r?.impressoes ? ((((r.reacoes || 0) + (r.comentarios || 0) * 2 + (r.compartilhamentos || 0) * 3) / r.impressoes) * 100) : null
+async function carregarResultados() { try { const r = await api('/api/resultados'); RESULT = r.itens || {}; NUMS = r.numeros || null; SEM_PECA = r.semPeca || [] } catch { RESULT = {} } }
+// planilha do LinkedIn: o botão importa uma; no automático, o Vynco pega sozinho a que cair na pasta Downloads
+const numsVelhos = () => !!NUMS?.auto && (!NUMS.ultima || ymd(new Date(NUMS.ultima.quando)) < hoje0())
+function painelNumeros() {
+  const u = NUMS?.ultima
+  return `<div class="noar-resumo noar-num glass"><b>Números do LinkedIn</b><p>No LinkedIn, abra as análises de posts e clique em <b>Exportar</b>. A planilha traz as impressões e o total de interações de cada post.</p>
+    <div class="noar-num-a"><a class="btn sm" href="${LI_ANALISES}" target="_blank" rel="noopener">1. Abrir análises ↗</a><label class="btn sm accent"><input type="file" accept=".xlsx" data-num-imp>2. Importar números</label></div>
+    <label class="ed-switch"><input type="checkbox" data-num-auto${NUMS?.auto ? ' checked' : ''}><span><b>Importar sozinho</b><small>O Vynco lembra você todo dia e lê a planilha assim que ela cair na pasta <span title="${esc(NUMS?.pasta || '')}">Downloads</span>. Só o clique em Exportar é seu.</small></span></label>
+    <p class="fine" role="status">${NUMS?.erro ? `Não deu para ler ${esc(NUMS.erro)}` : u ? `Última importação: ${new Date(u.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}. ${u.ligados} de ${u.total} posts da planilha ligados aos daqui.` : 'Nenhuma planilha importada ainda.'}</p></div>`
+}
+document.addEventListener('change', async e => {
+  if (!(e.target instanceof Element)) return
+  try {
+    if (e.target.matches('[data-num-auto]')) { NUMS = (await api('/api/resultados/auto', { ligado: e.target.checked })).numeros || { auto: e.target.checked }; await carregarResultados(); Som.tique(); return desenharAgAba() }
+    if (!e.target.matches('[data-num-imp]')) return
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return
+    if (DEMO) return pill('Na demonstração não dá para importar', 'No Vynco instalado, a planilha entra aqui.')
+    const r = await fetch('/api/resultados/importar?nome=' + encodeURIComponent(f.name), { method: 'POST', headers: { 'X-Engine-Token': TOKEN }, body: f }), j = await r.json().catch(() => ({}))
+    if (!r.ok) throw new Error(j.erro || 'Não consegui importar a planilha.')
+    RESULT = j.itens; NUMS = j.numeros; Som.liga(); pill('Números importados', `${j.ligados} de ${j.total} posts da planilha ligados aos daqui`, 'var(--green)'); desenharAgAba()
+  } catch (err) { falha(err) }
+})
+// voltou do LinkedIn com a planilha baixada: os números já aparecem (sem mexer se há um campo sendo preenchido)
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || !NUMS?.auto || AG_ABA !== 'noar' || $('[data-ag-noar]').hidden || $('.noar-res[open]')) return
+  const antes = NUMS.ultima?.quando; await carregarResultados()
+  if (NUMS?.ultima && NUMS.ultima.quando !== antes) { pill('Números importados', `${NUMS.ultima.ligados} de ${NUMS.ultima.total} posts da planilha ligados aos daqui`, 'var(--green)'); desenharAgAba() }
+})
+// a planilha do LinkedIn só traz o total de interações: quando ele existe, vale ele
+const taxa = r => r?.impressoes ? r.interacoes != null ? r.interacoes / r.impressoes * 100 : ((((r.reacoes || 0) + (r.comentarios || 0) * 2 + (r.compartilhamentos || 0) * 3) / r.impressoes) * 100) : null
 function blocoResultado(i) {
   const k = chaveIt(i), r = RESULT[k] || {}, tx = taxa(r), campo = (n, rot) => `<label><span>${rot}</span><input type="number" min="0" step="1" inputmode="numeric" data-res-n="${n}" value="${r[n] ?? ''}"></label>`
   const rep = r.repostar ? `<span class="soft">Repostar em ${new Date(r.repostar + 'T12:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' })}</span> <button class="link soft" type="button" data-res-rep="">Cancelar</button>` : `<button class="link" type="button" data-res-rep="90">Repostar daqui a 3 meses</button>`
-  return `<details class="noar-res" data-res-k="${esc(k)}"${r.anotado ? '' : ''}><summary>${r.anotado ? `${fmtN(r.impressoes)} impressões · ${fmtN(r.reacoes)} reações · ${fmtN(r.comentarios)} comentários${tx != null ? ` · <b>${tx.toFixed(1).replace('.', ',')}%</b> de interação` : ''}` : 'Anotar resultados'}</summary>
+  return `<details class="noar-res" data-res-k="${esc(k)}"${r.anotado ? '' : ''}><summary>${r.anotado ? `${fmtN(r.impressoes)} impressões · ${r.interacoes != null ? `${fmtN(r.interacoes)} interações` : `${fmtN(r.reacoes)} reações · ${fmtN(r.comentarios)} comentários`}${tx != null ? ` · <b>${tx.toFixed(1).replace('.', ',')}%</b> de interação` : ''}` : 'Anotar resultados'}</summary>
     <div class="noar-res-f">${campo('impressoes', 'Impressões')}${campo('reacoes', 'Reações')}${campo('comentarios', 'Comentários')}${campo('compartilhamentos', 'Compartilhamentos')}<button class="btn sm" type="button" data-res-salvar>Salvar</button></div>
     <p class="fine">Dica: anote 48 horas depois de publicar, quando os números param de subir rápido. ${rep}</p></details>`
 }
@@ -1226,7 +1258,7 @@ function resumoResultados(pub) {
   const porFmt = {}; for (const { i, r } of com) { const f = FMT_TXT[i.formato] || 'Outro'; (porFmt[f] = porFmt[f] || []).push(taxa(r)) }
   const med = Object.entries(porFmt).map(([f, l]) => [f, l.reduce((a, b) => a + b, 0) / l.length, l.length]).sort((a, b) => b[1] - a[1])
   const melhor = com.sort((a, b) => taxa(b.r) - taxa(a.r))[0]
-  return `<div class="noar-resumo glass"><b>O que funciona melhor</b><p>${med.map(([f, m, n]) => `${esc(f)}: ${m.toFixed(1).replace('.', ',')}% de interação (${n} ${n === 1 ? 'post' : 'posts'})`).join(' · ')}</p><p class="fine">Melhor até agora: "${esc(melhor.i.title)}". A interação soma reações, comentários (peso 2) e compartilhamentos (peso 3), dividida pelas impressões. São só os números que você anotou.</p></div>`
+  return `<div class="noar-resumo glass"><b>O que funciona melhor</b><p>${med.map(([f, m, n]) => `${esc(f)}: ${m.toFixed(1).replace('.', ',')}% de interação (${n} ${n === 1 ? 'post' : 'posts'})`).join(' · ')}</p><p class="fine">Melhor até agora: "${esc(melhor.i.title)}". A taxa é o total de interações da planilha do LinkedIn dividido pelas impressões. Nos posts anotados à mão, comentários pesam 2 e compartilhamentos pesam 3.</p></div>`
 }
 document.addEventListener('click', async e => {
   if (!(e.target instanceof Element)) return

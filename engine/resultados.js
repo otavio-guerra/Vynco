@@ -1,5 +1,5 @@
 'use strict'
-// Resultados dos posts, anotados por você (o LinkedIn não deixa apps lerem impressões nem comentários).
+// Resultados dos posts: anotados por você ou importados da planilha do LinkedIn (engine/numeros.js).
 // Também guarda o lembrete "Repostar daqui a 3 meses". Arquivo: workspace/resultados.json, por post (tipo:id).
 const C = require('./config.js')
 const ARQ = () => C.ws('resultados.json')
@@ -15,4 +15,10 @@ function salvar(b) {
   t[chave] = r; gravar(t)
   return { itens: t }
 }
-module.exports = { lista: ler, salvar }
+// números da planilha do LinkedIn: só crescem, porque um período menor traz só uma parte
+function importar(porChave) {
+  const t = ler(), agora = new Date().toISOString()
+  for (const [chave, m] of Object.entries(porChave)) { const r = t[chave] = t[chave] || {}; for (const [k, v] of Object.entries(m)) r[k] = Math.max(r[k] || 0, num(v)); r.anotado = agora }
+  gravar(t)
+}
+module.exports = { lista: ler, salvar, importar }

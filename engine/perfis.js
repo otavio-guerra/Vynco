@@ -34,8 +34,8 @@ function carregar(id) {
 function limpar(p) {
   const m = p.marca || {}, cores = m.cores || {}
   return {
-    nome: txt(p.nome, 80), area: txt(p.area, 200), nivel: txt(p.nivel, 60), publico: txt(p.publico, 300), objetivo: txt(p.objetivo, 200), tom: txt(p.tom, 200), frequencia: txt(p.frequencia, 40),
-    temas: lista_(p.temas), evitar: lista_(p.evitar),
+    nome: txt(p.nome, 80), area: txt(p.area, 500), nivel: txt(p.nivel, 200), publico: txt(p.publico, 500), objetivo: txt(p.objetivo, 500), tom: txt(p.tom, 300), frequencia: txt(p.frequencia, 40),
+    temas: lista_(p.temas, 30), evitar: lista_(p.evitar, 30),
     links: { site: /^https?:\/\//i.test(p.links?.site || '') ? txt(p.links.site, 300) : '', portfolio: /^https?:\/\//i.test(p.links?.portfolio || '') ? txt(p.links.portfolio, 300) : '',
       // outras plataformas onde a pessoa mostra o trabalho (Behance, GitHub, Lattes...): só http(s)
       outras: (Array.isArray(p.links?.outras) ? p.links.outras : []).map(o => ({ rede: txt(o && o.rede, 40), url: txt(o && o.url, 300) })).filter(o => o.rede && /^https?:\/\/[^\s"<>]+\.[^\s"<>]+$/i.test(o.url)).slice(0, 8) },
@@ -84,7 +84,7 @@ function resumo(p) {
 
 ${l('Nome', p.nome)}${l('Links', [p.links.site && `site ${p.links.site}`, p.links.portfolio && `portfólio ${p.links.portfolio}`, ...(p.links.outras || []).map(o => `${o.rede} ${o.url}`)].filter(Boolean).join(' · '))}${l('Área de atuação', p.area)}${l('Momento da carreira', p.nivel)}${l('Público', p.publico)}${l('Objetivo no LinkedIn', p.objetivo)}${l('Tom de voz', p.tom)}${l('Frequência de posts', p.frequencia)}${l('Temas', p.temas)}${l('Evitar', p.evitar)}${l('Site', p.links.site)}${l('Portfólio', p.links.portfolio)}
 ${p.pilares.length ? `## Pilares de conteúdo\n${p.pilares.map(x => `- **${x.tema}**${x.por_que ? `: ${x.por_que}` : ''}${x.ideias.length ? `\n${x.ideias.map(i => `  - ${i}`).join('\n')}` : ''}`).join('\n')}\n` : ''}
-${(p.exemplos || []).length ? `## Exemplos do tom (posts antigos da própria pessoa)\n${p.exemplos.slice(0, 3).map(x => `> ${x.texto.slice(0, 600).replace(/\n+/g, ' ')}`).join('\n\n')}\n\n` : ''}${(p.refsTxt || []).length ? `## Referências de estrutura (posts de OUTRAS pessoas: imite só a estrutura, nunca copie frases nem ideias)\n${p.refsTxt.slice(0, 3).map(x => `> ${x.texto.slice(0, 400).replace(/\n+/g, ' ')}${x.nota ? ` (o que ela gostou: ${x.nota})` : ''}`).join('\n\n')}\n\n` : ''}## Identidade visual
+${p.sobre ? `## História, contada pela própria pessoa\n${p.sobre}\n\n` : ''}${(p.exemplos || []).length ? `## Exemplos do tom (posts antigos da própria pessoa)\n${p.exemplos.slice(0, 3).map(x => `> ${x.texto.slice(0, 600).replace(/\n+/g, ' ')}`).join('\n\n')}\n\n` : ''}${(p.refsTxt || []).length ? `## Referências de estrutura (posts de OUTRAS pessoas: imite só a estrutura, nunca copie frases nem ideias)\n${p.refsTxt.slice(0, 3).map(x => `> ${x.texto.slice(0, 400).replace(/\n+/g, ' ')}${x.nota ? ` (o que ela gostou: ${x.nota})` : ''}`).join('\n\n')}\n\n` : ''}## Identidade visual
 ${l('Cores', cores)}${l('Fontes', [p.marca.fontes.titulo && `títulos em ${p.marca.fontes.titulo}`, p.marca.fontes.texto && `texto em ${p.marca.fontes.texto}`].filter(Boolean).join(', '))}${l('Estilo', p.marca.estilo)}
 Use estes dados para escolher assuntos, tom e cores. Não invente nada sobre a pessoa além do que está aqui.
 `
@@ -93,7 +93,7 @@ function escreverResumo(p) { try { gravar(RESUMO, resumo(p)) } catch { } }
 
 // ---------------------------------------------------------------- análise com a IA (só leitura e web; nada é gravado sem você aplicar)
 function prompt(p, sobre) {
-  const dados = { nome: p.nome, area: p.area, publico: p.publico, objetivo: p.objetivo, tom: p.tom, temas: p.temas, evitar: p.evitar, links: p.links }
+  const dados = { nome: p.nome, area: p.area, nivel: p.nivel, publico: p.publico, objetivo: p.objetivo, tom: p.tom, temas: p.temas, evitar: p.evitar, links: p.links }
   return `Você vai analisar o perfil profissional de uma pessoa para ajudar a planejar posts no LinkedIn. Responda em português do Brasil.
 
 O que ela informou (JSON): ${JSON.stringify(dados)}

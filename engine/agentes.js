@@ -91,7 +91,8 @@ const AGENTES = {
     plugins(d) { fundir(path.join(ROOT, '.mcp.json'), { mcpServers: { desigma: { command: d.mcpExe, args: ['--workspace', d.workspace] } } }); fundir(path.join(ROOT, '.claude', 'settings.json'), { enabledMcpjsonServers: ['desigma'] }) },
     trava() { fundir(path.join(ROOT, '.claude', 'settings.json'), { permissions: { deny: [`Bash(${POSTAR}:*)`, 'Read(./config/**)', 'Edit(./config/**)'] } }); return 'O Claude ' + TRAVA_TXT },
     // sem acceptEdits: no modo -p, tudo o que não está na lista é negado (testado: escrever fora de dias/ e pautas/, ler config/ e "node -e" ficam bloqueados)
-    rotina: arq => ({ args: ['-p', '--allowedTools', ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'mcp__desigma', ...ESCRITA.map(d => `Edit(./${d}/**)`), ...SCRIPTS.map(s => `Bash(${s}:*)`)].join(','), '--disallowedTools', [`Bash(${POSTAR}:*)`, 'Read(./config/**)', 'Edit(./config/**)'].join(',')], stdin: fs.readFileSync(path.join(ROOT, arq), 'utf8') }),
+    // dontAsk: o que não está na lista é negado na hora; sem isso a rotina espera 5 minutos por uma aprovação que ninguém dá
+    rotina: arq => ({ args: ['-p', '--permission-mode', 'dontAsk', '--allowedTools', ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'mcp__desigma', ...ESCRITA.map(d => `Edit(./${d}/**)`), ...SCRIPTS.map(s => `Bash(${s}:*)`)].join(','), '--disallowedTools', [`Bash(${POSTAR}:*)`, 'Read(./config/**)', 'Edit(./config/**)'].join(',')], stdin: fs.readFileSync(path.join(ROOT, arq), 'utf8') }),
     teste: ['-p', 'Responda apenas: ok'],
   },
   codex: {

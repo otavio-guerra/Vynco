@@ -20,6 +20,7 @@ const REDE = require('../engine/rede.js')
 const MODELOS = require('../engine/modelos.js')
 const APROV = require('../engine/aprovacao.js')
 const LIMITES = require('../engine/limites.js')
+const NUMEROS = require('../engine/numeros.js')
 const AUTO = require('../engine/automatico.js')
 const ATUALIZA = require('../engine/atualizacao.js')
 const INTERAGE = require('../engine/interacao.js')
@@ -247,7 +248,10 @@ function rodarRotinasDoDia() {
     try { startRun(rid, { agente, auto: !!r.auto }) } catch (e) { avisar({ ok: false, titulo: (MODELOS.MODELOS.find(m => m.id === rid) || {}).titulo || rid, texto: `A repetição não rodou: ${e.message}` }) }
   }
 }
-setInterval(() => { rodarAgenda().catch(() => {}); try { rodarRotinasDoDia() } catch {} try { PEDIDOS.rodarRepeticoes() } catch {} }, 60000).unref()
+// tudo o que foi ao ar: os da fila e os que só estão no registro (a peça foi apagada ou está em outra pasta)
+const semPeca = fila => { const tem = new Set(fila.map(i => i.published && i.published.post)); return publicados().filter(p => p.post && !tem.has(p.post)).map(p => { const id = path.basename(String(p.imagem || p.post)).replace(MIDIA, ''); return { kind: 'publicado', id: String(p.post).split(':').pop(), title: (id.replace(/^[\d-]+(?=\D)/, '').length > 2 ? id.replace(/^[\d-]+(?=\D)/, '') : `Carrossel ${id}`).replace(/-/g, ' ').replace(/^./, c => c.toUpperCase()), formato: formato(p.imagem), caption: '', published: p } }) }
+const noArDoVynco = () => { const f = queue().filter(i => i.published); return [...f, ...semPeca(f)].map(i => ({ chave: `${i.kind}:${i.id}`, post: i.published.post })) }
+setInterval(() => { rodarAgenda().catch(() => {}); try { rodarRotinasDoDia() } catch {} try { NUMEROS.varrer(noArDoVynco) } catch {} try { PEDIDOS.rodarRepeticoes() } catch {} }, 60000).unref()
 
 const RUNS = []
 function startRun(rid, { agente = null, reservaDe = null, auto = false, antes = null } = {}) {
@@ -404,6 +408,11 @@ const server = http.createServer(async (req, res) => {
       try { return send(res, 200, await BIBLIOTECA.receber(String(u.searchParams.get('nome') || 'arquivo'), req)) } catch (e) { return send(res, 400, { erro: e.message }) }
     }
 
+    // planilha de análises do LinkedIn: o corpo é o próprio .xlsx
+    if (req.method === 'POST' && u.pathname === '/api/resultados/importar') {
+      try { const r = NUMEROS.importar(await NUMEROS.receber(req), noArDoVynco(), String(u.searchParams.get('nome') || '').slice(0, 200)); return send(res, 200, { ...r, itens: require('../engine/resultados.js').lista(), numeros: NUMEROS.estado() }) } catch (e) { return send(res, 400, { erro: e.message }) }
+    }
+
     if (req.method === 'GET') {
       switch (u.pathname) {
         case '/api/status': {
@@ -456,14 +465,14 @@ const server = http.createServer(async (req, res) => {
         case '/api/post': { try { return send(res, 200, POSTS.carregar(u.searchParams.get('id'))) } catch (e) { return send(res, 404, { erro: e.message }) } }
         case '/api/imagem': return send(res, 200, { provedores: IMAGEM.provedores(), uso: IMAGEM.uso(), tarefas: IMAGEM.lista() })
         case '/api/ideias': return send(res, 200, { ideias: require('../engine/ideias.js').doDia() })
-        case '/api/resultados': return send(res, 200, { itens: require('../engine/resultados.js').lista() })
+        case '/api/resultados': { try { NUMEROS.varrer(noArDoVynco) } catch {} return send(res, 200, { itens: require('../engine/resultados.js').lista(), numeros: NUMEROS.estado(), semPeca: semPeca(queue()) }) }
         case '/api/ferramentas': return send(res, 200, { ferramentas: require('../engine/ferramentas.js').lista() })
         case '/api/imagem/tarefas': return send(res, 200, { tarefas: IMAGEM.lista(), uso: IMAGEM.uso() })
         case '/api/perfil': {
           const ativo = perfilAtivo(), id = u.searchParams.get('id') || ativo
           try { return send(res, 200, { perfil: PERFIS.carregar(id), ativo, perfis: PERFIS.lista(CONTAS.lista()), analise: PERFIS.estadoAnalise(), agente: agenteId() && AG.AGENTES[agenteId()].nome }) } catch (e) { return send(res, 400, { erro: e.message }) }
         }
-        case '/api/rede': { const id = perfilAtivo(), p = PERFIS.carregar(id); return send(res, 200, { rede: REDE.carregar(id), convites: REDE.convites(id), candidaturas: REDE.candidaturas(id), estado: REDE.estado(), perfil: { area: p.area, objetivo: p.objetivo, publico: p.publico, temas: p.temas }, agente: agenteId() && AG.AGENTES[agenteId()].nome }) }
+        case '/api/rede': { const id = perfilAtivo(), p = PERFIS.carregar(id); return send(res, 200, { carreira: require('../engine/carreira.js').painel(), rede: REDE.carregar(id), convites: REDE.convites(id), candidaturas: REDE.candidaturas(id), estado: REDE.estado(), perfil: { area: p.area, objetivo: p.objetivo, publico: p.publico, temas: p.temas }, agente: agenteId() && AG.AGENTES[agenteId()].nome }) }
         case '/api/linkedin/ponte': return send(res, 200, { pronto: await ponteOk() })
         case '/api/perfil/analise': return send(res, 200, PERFIS.estadoAnalise() || {})
         case '/api/atividade': {
@@ -519,6 +528,7 @@ const server = http.createServer(async (req, res) => {
         const arq = C.ws('perfis', perfilAtivo() + '-historico-linkedin.json'); fs.mkdirSync(path.dirname(arq), { recursive: true }); fs.writeFileSync(arq, JSON.stringify(posts, null, 2), 'utf8')
         return send(res, 200, { ok: true, n: posts.length })
       }
+      case '/api/resultados/auto': return send(res, 200, { numeros: NUMEROS.automatico(b.ligado) })
       case '/api/resultados': { try { return send(res, 200, require('../engine/resultados.js').salvar(b)) } catch (e) { return send(res, 400, { erro: e.message }) } }
       case '/api/ia/modelos': { try { return send(res, 200, AG.salvarEscolha(String(b.id || ''), String(b.tipo || ''), b)) } catch (e) { return send(res, 400, { erro: e.message }) } }
       case '/api/atualizacao/baixar': { try { return send(res, 200, await ATUALIZA.baixar()) } catch (e) { return send(res, 400, { erro: e.message }) } }
@@ -597,6 +607,7 @@ const server = http.createServer(async (req, res) => {
         try { return send(res, 200, INTERAGE.gerarIdeias(perfilAtivo(), ag, perguntarComReserva)) } catch (e) { return send(res, 400, { erro: e.message }) }
       }
       case '/api/rede/candidaturas': { try { return send(res, 200, { candidaturas: REDE.anotarCandidatura(perfilAtivo(), b) }) } catch (e) { return send(res, 400, { erro: e.message }) } }
+      case '/api/rede/career-ops': { try { return send(res, 200, REDE.trazerCareerOps(perfilAtivo())) } catch (e) { return send(res, 400, { erro: e.message }) } }
       case '/api/rede/convites': { try { return send(res, 200, { convites: REDE.anotarConvite(perfilAtivo(), b) }) } catch (e) { return send(res, 400, { erro: e.message }) } }
       case '/api/ia/ajustar': {
         const ag = agenteId(); if (!ag) return send(res, 400, { erro: 'Conecte uma IA em Ajustes antes.' })

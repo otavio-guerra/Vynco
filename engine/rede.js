@@ -64,7 +64,7 @@ function buscar(id, agente, perguntar, { tipo = 'ambos', local = '', modalidade 
   if (JOB && JOB.estado === 'rodando') throw new Error('Já tem uma busca em andamento.')
   const p = PERFIS.carregar(id)
   if (!p.area && !p.temas.length && !p.sobre) throw new Error('Conte a sua área no Perfil antes: é dela que saem as sugestões.')
-  const prefs = { local: txt(local, 80), modalidade: txt(modalidade, 40), senioridade: txt(senioridade || p.nivel, 40) }
+  const prefs = { local: txt(local, 80), modalidade: txt(modalidade, 40), senioridade: txt(senioridade || p.nivel, 200) }
   JOB = { id, tipo, estado: 'rodando', inicio: Date.now() }
   const J = JOB
   perguntar(agente, prompt(p, tipo, prefs), { timeout: 420000 }).then(async saida => {
@@ -127,6 +127,11 @@ function anotarCandidatura(id, b = {}) {
   gravarJSON(arqCand(id), l.slice(0, 1000))
   return l
 }
+function trazerCareerOps(id) {
+  const l = candidaturas(id), r = require('./carreira.js').trazer(l)
+  gravarJSON(arqCand(id), l.slice(0, 1000))
+  return { candidaturas: l, ...r }
+}
 const estado = () => JOB && { id: JOB.id, tipo: JOB.tipo, estado: JOB.estado, erro: JOB.erro, inicio: JOB.inicio }
 
 // ---------------------------------------------------------------- preparar uma candidatura (a IA ajuda, a pessoa envia)
@@ -162,4 +167,4 @@ Responda só com JSON:
   return { estado: 'rodando' }
 }
 
-module.exports = { carregar, buscar, preparar, estado, conferir, buscaPessoas, buscaVagas, convites, anotarConvite, candidaturas, anotarCandidatura }
+module.exports = { carregar, buscar, preparar, estado, conferir, buscaPessoas, buscaVagas, convites, anotarConvite, candidaturas, anotarCandidatura, trazerCareerOps }

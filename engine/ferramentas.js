@@ -27,4 +27,4 @@ function achar(bins) {
 const caminho = id => { const f = FERRAMENTAS.find(x => x.id === id); return f ? achar(f.bins) : null }
 // para a tela: nunca manda o caminho completo, só se está instalada
 const lista = () => FERRAMENTAS.map(f => ({ id: f.id, nome: f.nome, para: f.para, licenca: f.licenca, site: f.site, nota: f.nota, instalada: !!achar(f.bins), noPacote: noPacote(f.id) }))
-module.exports = { lista, caminho, PASTA, FERRAMENTAS }
+module.exports = { lista, caminho, achar, PASTA, FERRAMENTAS }

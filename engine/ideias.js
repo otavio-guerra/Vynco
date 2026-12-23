@@ -6,7 +6,7 @@ const F = require('./formatos.js')
 const PERFIS = require('./perfis.js')
 const J = require('./json.js')
 
-const FORMATOS = ['texto', 'carrossel', 'fotos', 'imagem', 'video']
+const FORMATOS = ['texto', 'carrossel', 'fotos', 'animado', 'imagem', 'video']
 const ARQ = () => C.ws('ideias.json')
 const hoje = () => new Date().toLocaleDateString('sv')   // AAAA-MM-DD no horário local
 
@@ -19,7 +19,7 @@ ${perfil ? `Quem publica (área, público, objetivo, tom):\n${perfil}\n` : ''}${
 Sugira 3 posts diferentes entre si (assunto e formato). Regras:
 - Use só o que está no perfil. Não invente números, clientes, resultados nem acontecimentos da vida da pessoa.
 - Se depender de uma experiência dela, deixe isso claro no pedido (ex.: "sobre um erro que eu cometi em [projeto]").
-- formato: texto, carrossel, fotos, imagem ou video. Prefira texto e carrossel; imagem e video gastam créditos.
+- formato: texto, carrossel, fotos, animado (vídeo curto com texto em movimento), imagem ou video. Prefira texto, carrossel e animado; imagem e video gastam créditos.
 - pedido: escrito como a pessoa pediria, em primeira pessoa, com formato e dia (ex.: "Um carrossel com 5 dicas sobre X, para sexta de manhã").
 - porque: uma frase dizendo por que essa ideia faz sentido agora para ela (perfil, público, o que já saiu, o dia da semana).
 Responda SOMENTE com um JSON neste formato:

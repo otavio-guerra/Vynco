@@ -105,7 +105,7 @@ function cartaoPedido(p) {
   const gasto = u.resumo && u.resumo !== 'nada' ? `<p class="pd-gasto">${icr('nivel')}Gasto: ${esc(u.resumo)}</p>` : ''
   if (p.estado === 'conferir') {
     const fmt = Object.entries(PED.formatos || {}).map(([v, n]) => `<option value="${v}"${v === pl.formato ? ' selected' : ''}>${esc(n)}</option>`).join('')
-    const usaPasta = pl.formato === 'fotos' || pl.formato === 'video', rep = pl.repetir
+    const cena = pl.formato === 'animado' || pl.formato === 'gif', usaPasta = cena || pl.formato === 'fotos' || pl.formato === 'video', rep = pl.repetir
     const mg = cf.magnific, es = cf.escrever
     return `<article class="pd pd-conf" data-pd="${esc(p.id)}">${cab}
       <p class="pd-resumo">${esc(pl.resumo || 'A IA montou o plano abaixo.')}</p>${pl.porque ? `<p class="pd-porque"><b>Por quê</b> ${esc(pl.porque)}</p>` : ''}
@@ -114,8 +114,8 @@ function cartaoPedido(p) {
         <label><span>Formato</span><select data-pd-c="formato">${fmt}</select></label>
         <label><span>Molde do texto</span><select data-pd-c="estrutura">${MOLDES.map(([v, n]) => `<option value="${v}"${v === (pl.estrutura || '') ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
         <label class="pd-tema"><span>Tema</span><input data-pd-c="tema" value="${esc(pl.tema || '')}" maxlength="200"></label>
-        ${usaPasta ? `<label class="pd-pasta"><span>${pl.formato === 'video' ? 'Pasta das fotos (opcional: o vídeo anima a mais recente)' : 'Pasta das fotos'}${cf.fotos ? ` · <b>${cf.fotos.novas}</b> ${cf.fotos.novas === 1 ? 'foto nova' : 'fotos novas'}` : ''}</span><input data-pd-c="pasta" value="${esc(pl.pasta || '')}" placeholder="C:\\Users\\voce\\Pictures\\Obra" spellcheck="false"></label>` : ''}
-        ${pl.formato === 'fotos' ? `<label><span>Fotos por post</span><select data-pd-c="quantasFotos">${[1, 2, 3, 4, 5, 6, 9].map(n => `<option${n === pl.quantasFotos ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
+        ${usaPasta ? `<label class="pd-pasta"><span>${pl.formato === 'video' ? 'Pasta das fotos (opcional: o vídeo anima a mais recente)' : cena ? 'Pasta das imagens (opcional: suas telas entram na animação)' : 'Pasta das fotos'}${cf.fotos ? ` · <b>${cf.fotos.novas}</b> ${cf.fotos.novas === 1 ? 'foto nova' : 'fotos novas'}` : ''}</span><input data-pd-c="pasta" value="${esc(pl.pasta || '')}" placeholder="C:\\Users\\voce\\Pictures\\Obra" spellcheck="false"></label>` : ''}
+        ${pl.formato === 'fotos' || cena && pl.pasta ? `<label><span>${cena ? 'Imagens na cena' : 'Fotos por post'}</span><select data-pd-c="quantasFotos">${[1, 2, 3, 4, 5, 6, 9].map(n => `<option${n === pl.quantasFotos ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
         <fieldset class="pd-quando"><legend>Quando</legend>
           <div class="pd-modo" role="radiogroup"><button type="button" data-pd-modo="uma" aria-pressed="${!rep}">Uma vez</button><button type="button" data-pd-modo="rep" aria-pressed="${!!rep}">Repetir</button></div>
           ${rep ? `<div class="pd-dias">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" data-pd-dia="${d}" aria-pressed="${rep.dias.includes(d)}">${DIA_C[d]}</button>`).join('')}</div>
@@ -282,7 +282,7 @@ function guiaInicio(faltaPf) {
   if (store.get('guiaFeito', '')) return ''
   const ia = !!(ST?.agente?.id && ST.agente.conectado !== false)
   const passos = [
-    { ok: !!INI_PF && !faltaPf.length, t: 'Conte quem você é', d: 'Área, público e objetivo. A IA tira daqui o tom e os temas dos seus posts.', b: `<button class="btn sm" type="button" data-view="perfil">Completar o perfil</button>` },
+    { ok: !!INI_PF && !faltaPf.length, t: 'Conte quem você é', d: 'Área, público e objetivo. A IA tira daqui o tom e os temas dos seus posts.', b: `<button class="btn sm" type="button" data-triagem>Completar o perfil</button>` },
     { ok: ia, t: 'Conecte a sua IA', d: 'Claude, ChatGPT, Gemini ou o OpenCode, que é grátis e já vem no Vynco.', b: `<button class="btn sm" type="button" data-view="ajustes">Escolher a IA</button>` },
     { ok: FILA.length > 0, t: 'Faça o seu primeiro post', d: 'Comece se apresentando, ou responda 3 perguntas sobre a sua semana. Você revisa antes de tudo.', b: `<button class="btn sm accent" type="button" data-ini-primeiro>Me apresentar</button><button class="link soft" type="button" data-ent-abrir>Modo entrevista</button>` },
   ]
@@ -304,7 +304,7 @@ function desenharInicio() {
   const nome = (ST?.linkedin?.name || '').split(' ')[0], h = new Date().getHours()
   $('[data-ini-t]').textContent = `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${nome ? ', ' + nome : ''}.`
   const ag = FILA.filter(i => i.agendado && !i.published).sort((a, b) => a.agendado.localeCompare(b.agendado))
-  const esp = FILA.filter(CONTA.pendente), pub = FILA.filter(i => i.published).sort((a, b) => String(b.published.quando || '').localeCompare(String(a.published.quando || '')))
+  const esp = FILA.filter(CONTA.pendente), pub = noArTodos()
   const semAprov = ag.filter(i => !i.approved).length
   $('[data-ini-s]').textContent = ag.length ? `O próximo post sai ${quandoRel(ag[0].agendado).toLowerCase()}. ${ag.length === 1 ? 'Só ele está na agenda.' : `Há ${ag.length} posts na agenda.`}` : esp.length ? 'Nada agendado ainda. Revise o que está esperando e escolha quando sai.' : 'Nada agendado ainda. Peça um post à sua IA em Criar.'
   const li = ST?.linkedin || {}
@@ -317,10 +317,13 @@ function desenharInicio() {
   const guia = guiaInicio(faltaPf)
   $('[data-ini-resumo]').hidden = !!guia && !FILA.length   // números zerados não ajudam quem está começando
   $('[data-ini-cta]').innerHTML = (guia || '') + (esp.length ? `<div class="ini-cta glass"><span><b>${esp.length === 1 ? '1 post esperando você' : `${esp.length} posts esperando você`}</b><small>Leia a prévia e aprove. Nada vai ao ar sem isso.</small></span><button class="btn accent" type="button" data-view="fila">Revisar agora</button></div>` : '')
-    + (faltaPf.length && !guia ? `<p class="ini-alerta">Seu perfil está incompleto: falta ${faltaPf.join(', ').replace(/, ([^,]*)$/, ' e $1')}. Sem isso, as sugestões e os textos ficam genéricos. <button class="link" type="button" data-view="perfil">Completar em Estratégia</button></p>` : '')
+    + (faltaPf.length && !guia ? `<p class="ini-alerta">Seu perfil está incompleto: falta ${faltaPf.join(', ').replace(/, ([^,]*)$/, ' e $1')}. Sem isso, as sugestões e os textos ficam genéricos. <button class="link" type="button" data-triagem>Completar agora</button></p>` : '')
   // repostar: o lembrete criado em "No ar" (Fase 4.4)
   const repost = FILA.filter(i => i.published && RESULT[chaveIt(i)]?.repostar && RESULT[chaveIt(i)].repostar <= hoje0())
   $('[data-ini-cta]').innerHTML += repost.map(i => `<p class="ini-alerta">Hora de repostar "${esc(i.title)}": publicado há 3 meses. Reescreva o gancho e publique de novo. <button class="link" type="button" data-ini-noar>Ver em No ar</button></p>`).join('')
+  if (numsVelhos() && pub.length) $('[data-ini-cta]').innerHTML += `<p class="ini-alerta">Números de hoje: abra as <a class="link" href="${LI_ANALISES}" target="_blank" rel="noopener">análises do LinkedIn ↗</a> e clique em Exportar. O Vynco importa sozinho.</p>`
+  const co = doCareerOps(INI_RD), kitsOk = co.kits.filter(k => !k.vencido).length, coTxt = [kitsOk && `${kitsOk} ${kitsOk === 1 ? 'kit pronto para enviar' : 'kits prontos para enviar'}`, co.novas && `${co.novas} ${co.novas === 1 ? 'vaga nova' : 'vagas novas'}`].filter(Boolean).join(' e ')
+  if (coTxt) $('[data-ini-cta]').innerHTML += `<p class="ini-alerta">Candidaturas: ${coTxt}. <button class="link" type="button" data-ini-co>Ver em Vagas</button></p>`
   // retrospectiva da semana (sexta a domingo, Fase 4.8): o que saiu, a sequência de semanas no ritmo e a próxima ideia
   const dia = new Date().getDay()
   if ([5, 6, 0].includes(dia) && store.get('retroVista', '') !== ymd(seg)) {
@@ -332,13 +335,14 @@ function desenharInicio() {
   // estilo "ferramenta precisa": quatro números dos últimos 30 dias, comparados com os 30 anteriores
   const d30 = Date.now() - 30 * 864e5, pubEm = (a, b) => pub.filter(i => { const q = +new Date(i.published.quando); return q >= a && q < b })
   const ult = pubEm(d30, Infinity), ant = pubEm(d30 - 30 * 864e5, d30), soma = (l, k) => l.reduce((t, i) => t + (RESULT[chaveIt(i)]?.[k] || 0), 0)
-  const anot = l => l.some(i => RESULT[chaveIt(i)]?.impressoes != null)
+  const anot = (l, k = 'impressoes') => l.some(i => RESULT[chaveIt(i)]?.[k] != null)
+  const [kc, nc] = !anot(ult, 'comentarios') && anot(ult, 'interacoes') ? ['interacoes', 'interações'] : ['comentarios', 'comentários']   // a planilha do LinkedIn só traz o total
   const var_ = (a, b) => !b ? '' : a === b ? '<i class="eq">=</i>' : `<i class="${a > b ? 'up' : 'dn'}">${a > b ? '+' : ''}${Math.round((a - b) / b * 100)}%</i>`
   const vagas = INI_RD?.rede?.vagas?.length || 0, cand = (INI_RD?.candidaturas || []).length
   const kpi = (rot, n, extra, attr) => `<button type="button" class="kpi" ${attr}><span>${rot}</span><b>${n}</b><small>${extra}</small></button>`
   $('[data-ini-resumo]').innerHTML =
     kpi('Alcance · 30 dias', anot(ult) ? milT(soma(ult, 'impressoes')) : '—', anot(ult) ? (var_(soma(ult, 'impressoes'), soma(ant, 'impressoes')) || 'impressões') : 'anote os números', 'data-ini-noar-ver')
-    + kpi('Conversas · 30 dias', anot(ult) ? soma(ult, 'comentarios') : '—', anot(ult) ? (var_(soma(ult, 'comentarios'), soma(ant, 'comentarios')) || 'comentários') : 'anote os números', 'data-ini-noar-ver')
+    + kpi('Conversas · 30 dias', anot(ult, kc) ? soma(ult, kc) : '—', anot(ult, kc) ? (var_(soma(ult, kc), soma(ant, kc)) || nc) : 'anote os números', 'data-ini-noar-ver')
     + kpi('Posts no ar · 30 dias', ult.length, var_(ult.length, ant.length) || (meta ? `meta: ${meta} por semana` : 'publicados'), 'data-ini-noar-ver')
     + kpi('Oportunidades', vagas, cand ? `${cand} ${cand === 1 ? 'candidatura' : 'candidaturas'}` : vagas === 1 ? 'vaga para você' : 'vagas para você', 'data-view="vagas"')
   // o LinkedIn só aparece quando precisa de você
@@ -360,6 +364,7 @@ function desenharInicio() {
 $('[data-scene=inicio]').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return
   if (b.dataset.iniAbrir) return abrirNaFila(b.dataset.iniAbrir)
+  if (b.matches('[data-ini-co]')) { CO_IR = true; irAba('vagas', 'candidaturas'); return cena('vagas') }
   if (b.dataset.iniDia) { const d = b.dataset.iniDia, n = new Date(d + 'T12:00'); CAL = { ano: n.getFullYear(), mes: n.getMonth(), dia: d }; AG_ABA = 'mes'; voltarPara = null; return cena('calendario') }
   if (b.matches('[data-ini-noar-ver]')) { AG_ABA = 'noar'; voltarPara = null; return cena('calendario') }
   if (b.dataset.q === 'mais') { const art = b.closest('.ini-post'), k = art?.querySelector('[data-ini-abrir]')?.dataset.iniAbrir, i = k && itemDe(k); if (i) art.querySelector('.fp').outerHTML = cartaoFeed(i, { aberto: !b.textContent.includes('menos'), quandoTxt: quandoCurto(i.agendado) }) }

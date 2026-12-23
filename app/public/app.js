@@ -382,7 +382,25 @@ const VC_ESPEC = {
   'Engenharia e indústria': ['Engenharia civil', 'Produção e processos', 'Qualidade', 'Logística e supply chain', 'Manutenção', 'Engenharia elétrica'],
   'Empreendedorismo': ['Fundador(a) de startup', 'Pequeno negócio', 'E-commerce', 'Prestação de serviços', 'Franquia', 'Negócio de impacto'],
   'Arte e conteúdo': ['Fotografia', 'Vídeo e edição', 'Escrita e redação', 'Ilustração', 'Música', 'Criador(a) de conteúdo'],
+  'Outra área': ['Atendimento ao público', 'Operação', 'Gestão e coordenação', 'Consultoria', 'Projetos', 'Pesquisa', 'Ensino', 'Vendas', 'Negócio próprio'],
 }
+const VC_TEMAS = {
+  'Design': ['Processo de design', 'Acessibilidade', 'Design systems', 'Pesquisa com usuários', 'Portfólio', 'IA no design', 'Escrita para interfaces'],
+  'Tecnologia': ['Boas práticas de código', 'Arquitetura de software', 'IA no dia a dia', 'Carreira em tecnologia', 'Código aberto', 'Segurança', 'Performance'],
+  'Produto e projetos': ['Descoberta de produto', 'Priorização', 'Métricas de produto', 'Trabalho entre times', 'Metodologias ágeis', 'Estratégia de produto'],
+  'Marketing e comunicação': ['Estratégia de conteúdo', 'Marca', 'Redes sociais', 'Análise de campanhas', 'Tendências de marketing', 'IA no marketing'],
+  'Vendas e atendimento': ['Prospecção', 'Negociação', 'Relacionamento com clientes', 'Histórias de vendas', 'Rotina comercial', 'Metas'],
+  'Pessoas e RH': ['Processos seletivos', 'Cultura da empresa', 'Diversidade e inclusão', 'Desenvolvimento de pessoas', 'Saúde mental no trabalho', 'Futuro do trabalho'],
+  'Finanças e negócios': ['Planejamento financeiro', 'Gestão de empresas', 'Economia explicada', 'Impostos', 'Investimentos', 'Tomada de decisão'],
+  'Saúde': ['Prevenção', 'Mitos e verdades', 'Rotina na profissão', 'Bem-estar', 'Tecnologia na saúde', 'Relação com pacientes'],
+  'Direito': ['Direitos explicados', 'Mudanças na lei', 'Proteção de dados', 'Contratos', 'Prevenção de riscos', 'Rotina na advocacia'],
+  'Educação': ['Métodos de ensino', 'Tecnologia na educação', 'Aprendizagem', 'Carreira na educação', 'Histórias de sala de aula', 'Pesquisa'],
+  'Engenharia e indústria': ['Melhoria de processos', 'Segurança do trabalho', 'Sustentabilidade', 'Inovação na indústria', 'Gestão de obras e projetos', 'Qualidade'],
+  'Empreendedorismo': ['Bastidores do negócio', 'Erros e aprendizados', 'Gestão do dia a dia', 'Vendas para pequenos negócios', 'Primeiros clientes', 'Inovação'],
+  'Arte e conteúdo': ['Processo criativo', 'Bastidores de projetos', 'Referências', 'Equipamentos e ferramentas', 'Vida de freelancer', 'Direitos autorais'],
+}
+const VC_TEMAS_GERAIS = ['Bastidores do meu trabalho', 'Lições da carreira', 'Dicas práticas', 'Estudos de caso', 'Tendências da área', 'Ferramentas que uso', 'Produtividade', 'Liderança', 'Comunidade e eventos']
+const VC_EVITAR = ['Política', 'Religião', 'Futebol', 'Vida pessoal', 'Família', 'Salário', 'Nome de clientes', 'Críticas a empresas', 'Polêmicas', 'Frases motivacionais', 'Gírias', 'Termos em inglês', 'Emojis']
 const VC_NIVEIS = [['Estudante', 'ainda na faculdade ou num curso', 'estudante'], ['Começando', 'primeiro emprego, júnior ou mudando de área', 'comeco'], ['Pleno', 'já faz o trabalho com autonomia', 'pleno'], ['Sênior ou especialista', 'referência no que faz', 'senior'], ['Liderança', 'coordena ou gere pessoas', 'lider'], ['Dono(a) de negócio', 'tem a própria empresa', 'dono'], ['Autônomo(a) ou freelancer', 'atende clientes por conta', 'freela']]
 const VC_OBJ = [['Conseguir uma vaga', 'ser encontrado por recrutadores', 'vaga'], ['Conseguir clientes', 'gerar oportunidades de negócio', 'clientes'], ['Ser referência na área', 'ser lembrado pelo que sabe', 'referencia'], ['Fazer networking', 'conhecer gente da área', 'rede'], ['Divulgar meu negócio', 'mostrar produto ou serviço', 'divulgar'], ['Mudar de área', 'mostrar que está em transição', 'mudar'], ['Aprender em público', 'compartilhar o que estuda', 'aprender']]
 const VC_PUB = [['Recrutadores', 'quem contrata', 'recrutador'], ['Lideranças', 'gestores que decidem nas empresas', 'gestor'], ['Clientes', 'pessoas e empresas que compram de você', 'empresa'], ['Colegas da área', 'quem faz o mesmo que você', 'colegas'], ['Quem está começando', 'estudantes e juniores', 'iniciante'], ['Investidores', 'e possíveis parceiros de negócio', 'investidor']]
@@ -405,26 +423,43 @@ const VC_FREQ = [['1 vez por semana', 'leve, para começar', 'leve'], ['2 a 3 ve
 const VC_PASSOS = [
   { k: 'area', t: n => `Prazer${n ? ', ' + n : ''}! Em que área você trabalha?`, s: 'Escolha até 3. Na próxima pergunta você detalha.', multi: 3 },
   { k: 'esp', t: () => 'E o que você faz, exatamente?', s: 'Escolha quantas quiser e, se quiser, escreva o seu cargo do seu jeito.', multi: Infinity },
-  { k: 'nivel', t: () => 'Em que momento da carreira você está?', s: 'Isso muda o tom dos posts e as vagas que a gente sugere.' },
-  { k: 'objetivo', t: () => 'O que você quer conseguir com o LinkedIn?', s: 'Escolha até 3. É isso que guia os assuntos dos posts.', multi: 3 },
-  { k: 'publico', t: () => 'Quem você quer que leia os seus posts?', s: 'Escolha até 3. A IA escreve pensando nessas pessoas.', multi: 3 },
-  { k: 'tom', t: () => 'Como você quer soar?', s: 'Escolha até 2. Cada um vem com um exemplo de começo de post.', multi: 2 },
-  { k: 'frequencia', t: () => 'Com que frequência quer postar?', s: 'Dá para mudar quando quiser.' },
+  { k: 'nivel', t: () => 'Em que momento da carreira você está?', s: 'Marque tudo o que combina com você. Isso muda o tom dos posts e as vagas que a gente sugere.', multi: Infinity },
+  { k: 'objetivo', t: () => 'O que você quer conseguir com o LinkedIn?', s: 'Marque quantos quiser. É isso que guia os assuntos dos posts.', multi: Infinity, outro: 'Outro objetivo, do seu jeito', ex: 'Ex.: ser chamado para dar palestras' },
+  { k: 'publico', t: () => 'Quem você quer que leia os seus posts?', s: 'Marque quantos quiser. A IA escreve pensando nessas pessoas.', multi: Infinity, outro: 'Alguém mais específico?', ex: 'Ex.: líderes de produto de fintechs' },
+  { k: 'tom', t: () => 'Como você quer soar?', s: 'Escolha até 3. Cada um vem com um exemplo de começo de post.', multi: 3, outro: 'Quer descrever do seu jeito?', ex: 'Ex.: calmo, com frases curtas' },
+  { k: 'temas', t: () => 'Sobre o que você quer falar?', s: 'Marque os assuntos que têm a ver com você e escreva os que faltarem.', multi: Infinity, outro: 'Outros temas, separados por vírgula', ex: 'Ex.: pixel art, jogos, fintech' },
+  { k: 'evitar', t: () => 'Tem algo que a IA deve evitar?', s: 'Assuntos e palavras que não combinam com você.', multi: Infinity, outro: 'Outros, separados por vírgula', ex: 'Ex.: guru, mindset' },
+  { k: 'historia', t: () => 'Conte um pouco da sua história.', s: 'Opcional, mas é o que mais deixa os posts com a sua cara. Pode ser o texto "Sobre" do seu LinkedIn.' },
+  { k: 'frequencia', t: () => 'Com que frequência quer postar?', s: 'Escolha uma. Dá para mudar quando quiser.' },
   { k: 'links', t: () => 'Onde você já mostra o seu trabalho?', s: 'Cole os links (ou só o seu usuário). A sua IA lê tudo e completa o seu perfil, sem você precisar escrever.' },
   { k: 'imagens', t: () => 'Quer imagens feitas com IA nos seus posts?', s: 'Opcional. Dá para conectar depois em Ajustes.' },
   { k: 'fim', t: () => 'Pronto. É assim que a sua IA vai te ver.', s: 'Toque em qualquer parte para mudar.' },
 ]
 let VC = null
 const vcPrimeiro = () => (VC.nome || '').split(' ')[0]
-const casa = (lista, txt) => lista.map(o => o[0]).filter(v => String(txt || '').toLowerCase().includes(v.toLowerCase()))
-// editar a estratégia reabre uma pergunta da entrada e volta para Estratégia ao salvar
+const vcIdx = k => VC_PASSOS.findIndex(p => p.k === k)
+// separa o que está salvo em opções conhecidas e no que a pessoa (ou a IA) escreveu, para nada se perder ao salvar de novo
+function separa(ops, salvo) {
+  const itens = (Array.isArray(salvo) ? salvo : String(salvo || '').split(/,\s*/)).map(x => String(x).trim()).filter(Boolean), igual = a => b => a.toLowerCase() === b.toLowerCase()
+  return [ops.filter(o => itens.some(igual(o))), itens.filter(i => !ops.some(igual(i))).join(', ')]
+}
+const vcOpsTemas = areas => [...new Set([...areas.flatMap(a => VC_TEMAS[a] || []), ...VC_TEMAS_GERAIS])]
+// editar a estratégia abre a triagem inteira, já preenchida, na pergunta escolhida ("Salvar e voltar" vale em qualquer uma)
 let VC_EDITAR = null
+async function abrirTriagem(passo = 'area') {
+  const noPerfil = atual?.dataset.scene === 'perfil'
+  if (noPerfil && pfSujo) await salvarPerfil({ quieto: true })
+  VC_EDITAR = { passo, id: noPerfil ? PF?.id : undefined }; voltarPara = 'perfil'; Som.tique(); cena('voce')
+}
+document.addEventListener('click', e => { if (e.target.closest?.('[data-triagem]')) abrirTriagem() })
 function vcDoPerfil(p, nome) {
   // o que já estiver salvo volta marcado (perfil salvo como "Especialidade · Área")
   const [esp0, area0] = String(p?.area || '').includes(' · ') ? p.area.split(' · ') : ['', p?.area || '']
   const areasSalvas = area0 ? area0.split(/,\s*/) : [], conhecidas = areasSalvas.filter(a => VC_AREAS.some(x => x[0] === a)), outras = areasSalvas.filter(a => !conhecidas.includes(a))
-  const espSalvas = esp0 ? esp0.split(/,\s*/) : [], opsArea = conhecidas.flatMap(a => VC_ESPEC[a] || [])
-  const VC = { perfil: p, nome, passo: 0, area: [...conhecidas, ...(outras.length ? ['Outra área'] : [])].slice(0, 3), outra: outras.join(', '), esps: espSalvas.filter(e => opsArea.includes(e)), cargo: espSalvas.filter(e => !opsArea.includes(e)).join(', '), nivel: p?.nivel || '', objetivo: casa(VC_OBJ, p?.objetivo), publico: casa(VC_PUB, p?.publico), tom: casa(VC_TONS, p?.tom), frequencia: p?.frequencia || '', site: p?.links?.site || p?.links?.portfolio || '', plat: Object.fromEntries((p?.links?.outras || []).map(o => [o.rede, o.url])), mag: null }
+  const espSalvas = esp0 ? esp0.split(/,\s*/) : [], areas = [...conhecidas, ...(outras.length ? ['Outra área'] : [])].slice(0, 3), opsArea = areas.flatMap(a => VC_ESPEC[a] || [])
+  const nomes = l => l.map(o => o[0]), [objetivo, objetivoOutro] = separa(nomes(VC_OBJ), p?.objetivo), [publico, publicoOutro] = separa(nomes(VC_PUB), p?.publico), [tom, tomOutro] = separa(nomes(VC_TONS), p?.tom)
+  const [temas, temasOutro] = separa(vcOpsTemas(areas), p?.temas), [evitar, evitarOutro] = separa(VC_EVITAR, p?.evitar)
+  const VC = { perfil: p, nome, passo: 0, area: areas, outra: outras.join(', '), esps: espSalvas.filter(e => opsArea.includes(e)), cargo: espSalvas.filter(e => !opsArea.includes(e)).join(', '), nivel: separa(nomes(VC_NIVEIS), p?.nivel)[0], objetivo, objetivoOutro, publico, publicoOutro, tom, tomOutro, temas, temasOutro, evitar, evitarOutro, historia: p?.sobre || '', frequencia: p?.frequencia || '', site: p?.links?.site || p?.links?.portfolio || '', plat: Object.fromEntries((p?.links?.outras || []).map(o => [o.rede, o.url])), mag: null }
   VC.plat['Site ou portfólio'] = VC.site
   return VC
 }
@@ -434,15 +469,15 @@ async function entrarVoce() {
   if (!ST) await status()
   const l = ST?.linkedin || {}, nome = p?.nome || l.name || ''
   VC = vcDoPerfil(p, nome)
-  if (ed) { VC.passo = ed.passo; VC.editando = true }
+  if (ed) { VC.passo = Math.max(0, vcIdx(ed.passo)); VC.editando = true }
   const av = $('[data-vc-av]'); av.textContent = l.foto ? '' : inicial(nome || '?'); av.style.backgroundImage = l.foto ? `url("${l.foto}")` : ''
   $('[data-vc-li]').hidden = !l.connected
   desenharVoce()
 }
-const vcValor = k => VC[k]
+const vcLista = (k, V = VC) => [...V[k], ...String(V[k + 'Outro'] || '').split(',').map(x => x.trim()).filter(Boolean)]
 const vcAreas = () => VC.area.map(a => a === 'Outra área' ? VC.outra.trim() : a).filter(Boolean)
 const vcEspTxt = () => [...VC.esps, VC.cargo.trim()].filter(Boolean).join(', ')
-const vcRespondido = k => k === 'area' ? !!(VC.area.length && (!VC.area.includes('Outra área') || VC.outra.trim())) : k === 'esp' ? !!(VC.esps.length || VC.cargo.trim()) : k === 'fim' ? true : k === 'links' ? Object.values(VC.plat).some(v => String(v || '').trim()) : k === 'imagens' ? !!(VC.mag && VC.mag.temChave) : Array.isArray(VC[k]) ? VC[k].length > 0 : !!VC[k]
+const vcRespondido = k => k === 'area' ? !!(VC.area.length && (!VC.area.includes('Outra área') || VC.outra.trim())) : k === 'esp' ? !!(VC.esps.length || VC.cargo.trim()) : k === 'fim' ? true : k === 'links' ? Object.values(VC.plat).some(v => String(v || '').trim()) : k === 'imagens' ? !!(VC.mag && VC.mag.temChave) : Array.isArray(VC[k]) ? vcLista(k).length > 0 : !!String(VC[k] || '').trim()
 function vcTiles(k, ops, multi) {
   const sel = v => multi ? VC[k].includes(v) : VC[k] === v
   return `<div class="vc-tiles${ops.length <= 3 ? ' tres' : ''}" role="${multi ? 'group' : 'radiogroup'}">${ops.map(([v, d, i]) => `<button type="button" class="vc-tile${sel(v) ? ' on' : ''}" data-vc-op="${esc(v)}" role="${multi ? 'checkbox' : 'radio'}" aria-checked="${sel(v)}">
@@ -452,14 +487,15 @@ function vcTiles(k, ops, multi) {
 const listaE2 = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1] : a[0] || ''
 function vcFrase(V, parte) {
   const areas = V.area.map(a => a === 'Outra área' ? V.outra.trim() : a).filter(Boolean), low = a => a.map(o => o.toLowerCase())
-  return `${parte(1, listaE2([...V.esps, V.cargo.trim()].filter(Boolean)), 'o que você faz')} em ${parte(0, listaE2(areas), 'sua área')}, ${parte(2, V.nivel && V.nivel.toLowerCase(), 'momento da carreira')}. Quer ${parte(3, listaE2(low(V.objetivo)), 'um objetivo')}, falando com ${parte(4, listaE2(low(V.publico)), 'o seu público')}, num tom ${parte(5, listaE2(low(V.tom)), 'do seu jeito')}, ${parte(6, V.frequencia && V.frequencia.toLowerCase(), 'na frequência que quiser')}.`
+  const L = k => listaE2(low(vcLista(k, V)))
+  return `${parte('esp', listaE2([...V.esps, V.cargo.trim()].filter(Boolean)), 'o que você faz')} em ${parte('area', listaE2(areas), 'sua área')}, ${parte('nivel', L('nivel'), 'momento da carreira')}. Quer ${parte('objetivo', L('objetivo'), 'um objetivo')}, falando com ${parte('publico', L('publico'), 'o seu público')}, num tom ${parte('tom', L('tom'), 'do seu jeito')}, ${parte('frequencia', V.frequencia && V.frequencia.toLowerCase(), 'na frequência que quiser')}. Fala de ${parte('temas', L('temas'), 'seus temas')} e evita ${parte('evitar', L('evitar'), 'nada em especial')}. ${parte('historia', V.historia.trim() && 'Sua história está contada', 'Conte a sua história')}.`
 }
 function desenharVoce() {
   const P = VC_PASSOS[VC.passo], total = VC_PASSOS.length - 1
   $('[data-vc-t]').textContent = P.t(vcPrimeiro())
   $('[data-vc-s]').textContent = P.s
-  $('[data-vc-passo]').textContent = VC.editando ? 'Editando a estratégia' : P.k === 'fim' ? 'Revisão' : `Pergunta ${VC.passo + 1} de ${total}`
-  const prog = $('[data-vc-prog]'); prog.style.setProperty('--p', (Math.min(VC.passo, total) / total * 100) + '%'); prog.setAttribute('aria-valuenow', VC.passo + 1)
+  $('[data-vc-passo]').textContent = P.k === 'fim' ? 'Revisão' : `Pergunta ${VC.passo + 1} de ${total}`
+  const prog = $('[data-vc-prog]'); prog.style.setProperty('--p', (Math.min(VC.passo, total) / total * 100) + '%'); prog.setAttribute('aria-valuemax', total); prog.setAttribute('aria-valuenow', Math.min(VC.passo + 1, total))
   let h = ''
   if (P.k === 'area') h = vcTiles('area', VC_AREAS, true) + (VC.area.includes('Outra área') ? `<label class="vc-campo"><span>Qual é a sua área?</span><input class="vc-in" data-vc="outra" maxlength="80" placeholder="Ex.: Arquitetura, Agronegócio, Turismo" value="${esc(VC.outra)}"></label>` : '')
   if (P.k === 'esp') {
@@ -467,11 +503,15 @@ function desenharVoce() {
     h = (ops.length ? `<div class="vc-chips" role="group">${ops.map(o => `<button type="button" class="${VC.esps.includes(o) ? 'on' : ''}" data-vc-esp="${esc(o)}" aria-pressed="${VC.esps.includes(o)}">${esc(o)}</button>`).join('')}</div><div class="or vc-or">e, se quiser, escreva</div>` : '')
       + `<label class="vc-campo"><span>Seu cargo ou o que você faz</span><input class="vc-in" data-vc="cargo" maxlength="120" placeholder="${esc(ops.length ? 'Ex.: ' + ops[0] + ' em fintech' : 'Ex.: Arquiteto de interiores residenciais')}" value="${esc(VC.cargo)}"></label>`
   }
-  if (P.k === 'nivel') h = vcTiles('nivel', VC_NIVEIS)
+  if (P.k === 'nivel') h = vcTiles('nivel', VC_NIVEIS, true)
   if (P.k === 'objetivo') h = vcTiles('objetivo', VC_OBJ, true)
   if (P.k === 'publico') h = vcTiles('publico', VC_PUB, true)
   if (P.k === 'tom') h = `<div class="vc-tons" role="group">${VC_TONS.map(([v, ex]) => `<button type="button" class="vc-tom${VC.tom.includes(v) ? ' on' : ''}" data-vc-op="${esc(v)}" role="checkbox" aria-checked="${VC.tom.includes(v)}"><b>${esc(v)}</b><q>${esc(ex)}</q><span class="vc-ok" aria-hidden="true"></span></button>`).join('')}</div>`
   if (P.k === 'frequencia') h = vcTiles('frequencia', VC_FREQ)
+  if (P.k === 'temas' || P.k === 'evitar') h = `<div class="vc-chips" role="group">${(P.k === 'temas' ? vcOpsTemas(VC.area) : VC_EVITAR).map(o => `<button type="button" class="${VC[P.k].includes(o) ? 'on' : ''}" data-vc-op="${esc(o)}" aria-pressed="${VC[P.k].includes(o)}">${esc(o)}</button>`).join('')}</div>`
+  if (P.k === 'historia') h = `<label class="vc-campo vc-hist"><span>Quanto tempo de experiência, onde já trabalhou, um projeto de que se orgulha, o que te trouxe até aqui</span><textarea class="vc-in" data-vc="historia" rows="8" maxlength="3000" placeholder="Ex.: Trabalho com design há 6 anos. Comecei em agência, passei por uma fintech e hoje…">${esc(VC.historia)}</textarea></label>
+    <p class="fine vc-nota">A sua IA só usa o que estiver escrito aqui: ela não inventa experiência, número nem cliente.</p>`
+  if (P.outro) h += `<label class="vc-campo"><span>${esc(P.outro)}</span><input class="vc-in" data-vc="${P.k}Outro" maxlength="200" placeholder="${esc(P.ex)}" value="${esc(VC[P.k + 'Outro'])}"></label>`
   if (P.k === 'links') h = `<div class="vc-plats">${vcPlats().map(r => { const [base, ex] = PLAT[r] || ['', r === 'Outro link' ? 'https://…' : 'https://seusite.com'], v = VC.plat[r] || '', bad = v && !urlValida(vcUrl(r, v))
       return `<label class="vc-plat${bad ? ' bad' : ''}"><span class="vc-plat-n"><b>${esc(r)}</b>${base ? `<small>${esc(base.replace(/^https:\/\/(www\.)?/, ''))}</small>` : ''}</span><input class="vc-in" data-vc-plat="${esc(r)}" value="${esc(v)}" placeholder="${esc(ex)}" spellcheck="false" autocomplete="off"></label>` }).join('')}</div>
     <p class="fine vc-nota">Só leitura: a sua IA abre as páginas públicas para entender os seus projetos e especialidades. Nada é postado nessas plataformas.</p>`
@@ -492,7 +532,7 @@ function desenharVoce() {
     h = `<div class="vc-resumo glass">
       <div class="vc-r-h"><span class="avatar" style="${$('[data-vc-av]').style.backgroundImage ? `background-image:${$('[data-vc-av]').style.backgroundImage};color:transparent` : ''}">${inicial(VC.nome || '?')}</span><span><b>${esc(VC.nome || 'Você')}</b><small>${esc([vcEspTxt(), areaTxt].filter(Boolean).join(' · ') || 'área a definir')}</small></span></div>
       <p>${vcFrase(VC, parte)}</p>
-      ${(() => { const ls = vcPlats().filter(r => urlValida(vcUrl(r, VC.plat[r]))); return ls.length ? `<small class="fine">A sua IA também vai ler: ${parte(7, ls.map(r => r === 'Site ou portfólio' ? (dominio(vcUrl(r, VC.plat[r])) || 'seu site') : r).join(', '), '')}.</small>` : '' })()}
+      ${(() => { const ls = vcPlats().filter(r => urlValida(vcUrl(r, VC.plat[r]))); return ls.length ? `<small class="fine">A sua IA também vai ler: ${parte('links', ls.map(r => r === 'Site ou portfólio' ? (dominio(vcUrl(r, VC.plat[r])) || 'seu site') : r).join(', '), '')}.</small>` : '' })()}
       ${VC.mag?.temChave ? '<small class="fine">Imagens com IA: Magnific conectado.</small>' : ''}</div>
       <p class="fine vc-nota">${ST?.linkedin?.connected ? 'Do LinkedIn vieram o seu nome e a sua foto. O LinkedIn não compartilha cargo nem experiência com outros apps, por isso as perguntas.' : 'O LinkedIn ainda não está conectado: tudo bem, dá para conectar depois em Ajustes.'}</p>`
   }
@@ -500,13 +540,18 @@ function desenharVoce() {
   const corpo = $('[data-vc-corpo]'), mudou = VC.mostrado !== VC.passo; VC.mostrado = VC.passo
   corpo.classList.remove('troca'); if (mudou) void corpo.offsetWidth
   corpo.innerHTML = h; if (mudou) corpo.classList.add('troca')
-  const ok = $('[data-vc-ok]'), resp = vcRespondido(P.k)
-  ok.textContent = VC.editando ? 'Salvar e voltar' : P.k === 'fim' ? 'Está ótimo, continuar' : resp ? 'Continuar' : P.k === 'imagens' ? 'Agora não' : 'Pular esta'
-  ok.classList.toggle('accent', VC.editando || resp)
-  $('[data-vc-voltar]').hidden = VC.passo === 0 || VC.editando
-  $('[data-vc-depois]').hidden = VC.editando || P.k === 'fim'
+  vcBotao()
+  $('[data-vc-voltar]').hidden = VC.passo === 0
+  const dep = $('[data-vc-depois]'); dep.hidden = P.k === 'fim'; dep.textContent = VC.editando ? 'Salvar e voltar' : 'Completar depois'
+  dep.title = VC.editando ? 'Guarda o que você já respondeu.' : 'Vai direto para o resumo. Dá para completar o perfil depois em Estratégia.'
+  $('[data-vc-pular]').hidden = !!VC.editando
 }
-function vcIr(n) { VC.passo = Math.max(0, Math.min(VC_PASSOS.length - 1, n)); Som.tique(); desenharVoce(); $('[data-vc-corpo] input, [data-vc-corpo] button')?.focus({ preventScroll: true }) }
+function vcBotao() {
+  const ok = $('[data-vc-ok]'), k = VC_PASSOS[VC.passo].k, resp = vcRespondido(k)
+  ok.textContent = k === 'fim' ? (VC.editando ? 'Salvar estratégia' : 'Está ótimo, continuar') : resp ? 'Continuar' : k === 'imagens' ? 'Agora não' : 'Pular esta'
+  ok.classList.toggle('accent', resp)
+}
+function vcIr(n) { VC.passo = Math.max(0, Math.min(VC_PASSOS.length - 1, n)); Som.tique(); desenharVoce(); $('[data-vc-corpo] input, [data-vc-corpo] textarea, [data-vc-corpo] button')?.focus({ preventScroll: true }) }
 function vcEscolher(v, campo) {
   const P = VC_PASSOS[VC.passo], k = campo || P.k
   if (P.multi) {
@@ -523,28 +568,26 @@ function vcEscolher(v, campo) {
   Som.liga(); desenharVoce()
   if (!era) $('[data-vc-ok]')?.focus({ preventScroll: true })
 }
-function vcAvancar() { if (VC.editando || VC_PASSOS[VC.passo].k === 'fim') return salvarVoce(); vcIr(VC.passo + 1) }
+function vcAvancar() { if (VC_PASSOS[VC.passo].k === 'fim') return salvarVoce(); vcIr(VC.passo + 1) }
 function vcVoltar() { if (VC.passo > 0) vcIr(VC.passo - 1) }
 $('[data-scene=voce]').addEventListener('click', e => {
   const op = e.target.closest('[data-vc-op]'); if (op) return vcEscolher(op.dataset.vcOp)
   const es = e.target.closest('[data-vc-esp]'); if (es) return vcEscolher(es.dataset.vcEsp, 'esps')
-  const ir = e.target.closest('[data-vc-ir]'); if (ir) return vcIr(+ir.dataset.vcIr)
+  const ir = e.target.closest('[data-vc-ir]'); if (ir) return vcIr(vcIdx(ir.dataset.vcIr))
   if (e.target.closest('[data-vc-mag-ok]')) return salvarChaveMag()
   if (e.target.closest('[data-vc-ok]')) return vcAvancar()
-  if (e.target.closest('[data-vc-depois]')) return vcIr(VC_PASSOS.findIndex(x => x.k === 'fim'))   // pula o resto; o Início lembra do perfil incompleto
+  if (e.target.closest('[data-vc-depois]')) return VC.editando ? salvarVoce() : vcIr(VC_PASSOS.findIndex(x => x.k === 'fim'))   // pula o resto; o Início lembra do perfil incompleto
   if (e.target.closest('[data-vc-voltar]')) return vcVoltar()
 })
 $('[data-scene=voce]').addEventListener('input', e => {
-  if (e.target.dataset.vcPlat) { VC.plat[e.target.dataset.vcPlat] = e.target.value; const ok = $('[data-vc-ok]'), resp = vcRespondido('links'); if (!VC.editando) { ok.textContent = resp ? 'Continuar' : 'Pular esta'; ok.classList.toggle('accent', resp) }; return }
+  if (e.target.dataset.vcPlat) { VC.plat[e.target.dataset.vcPlat] = e.target.value; return vcBotao() }
   const k = e.target.dataset.vc; if (!k) return
-  VC[k] = e.target.value
-  const ok = $('[data-vc-ok]'), resp = vcRespondido(VC_PASSOS[VC.passo].k); if (!VC.editando) { ok.textContent = resp ? 'Continuar' : 'Pular esta'; ok.classList.toggle('accent', resp) }
+  VC[k] = e.target.value; vcBotao()
 })
 // teclado na triagem: 1 a 9 escolhem, Enter continua, Esc volta uma pergunta
 function teclaVoce(e, k) {
   if (!VC) return false
   const P = VC_PASSOS[VC.passo]
-  if (k === 'Escape' && VC.editando) { voltar(); return true }
   if (k === 'Escape' && VC.passo > 0) { vcVoltar(); return true }
   if (k === 'Enter') { e.preventDefault(); vcAvancar(); return true }
   if (/^[1-9]$/.test(k) && !e.target.closest('input')) {
@@ -569,10 +612,13 @@ async function salvarVoce() {
   const site = vcUrl('Site ou portfólio', VC.plat['Site ou portfólio'])
   const outras = Object.entries(VC.plat).filter(([r, v]) => r !== 'Site ou portfólio' && String(v || '').trim()).map(([r, v]) => ({ rede: r === 'Outro link' ? (dominio(vcUrl(r, v)) || 'Link') : r, url: vcUrl(r, v) }))
   const p = VC.perfil || {}
-  if (area || VC.nivel || VC.objetivo.length || VC.publico.length || VC.tom.length || VC.frequencia || site || outras.length) {
+  const listas = ['nivel', 'objetivo', 'publico', 'tom', 'temas', 'evitar'].map(k => [k, vcLista(k)])
+  if (VC.editando || area || listas.some(([, l]) => l.length) || VC.frequencia || VC.historia.trim() || site || outras.length) {
     try {
-      await api('/api/perfil/salvar', { id: p.id, perfil: { ...p, nome: p.nome || VC.nome, area: area || p.area || '', nivel: VC.nivel, objetivo: VC.objetivo.join(', '), publico: VC.publico.join(', '), tom: VC.tom.join(', '), frequencia: VC.frequencia, links: { ...(p.links || {}), site, outras } } })
+      await api('/api/perfil/salvar', { id: p.id, perfil: { ...p, nome: p.nome || VC.nome, area: area || p.area || '', ...Object.fromEntries(listas.map(([k, l]) => [k, k === 'temas' || k === 'evitar' ? l : l.join(', ')])), sobre: VC.historia, frequencia: VC.frequencia, links: { ...(p.links || {}), site, outras } } })
       Som.liga(); pill(VC.editando ? 'Estratégia salva' : 'Perfil começado', 'A sua IA vai usar isso em cada post.', 'var(--green)')
+      // terminou a triagem dentro do app: a IA já lê tudo e sugere o resto (nada é aplicado sozinho)
+      if (VC.editando && VC_PASSOS[VC.passo].k === 'fim' && area && ST?.agente?.conectado) await api('/api/perfil/analisar', { id: p.id }).catch(() => {})
       if (!VC.editando && (area || site || outras.length)) store.set('analisarDepois', '1')   // quando a IA estiver pronta, ela completa o perfil
     } catch (e) { return falha(e) }
   }

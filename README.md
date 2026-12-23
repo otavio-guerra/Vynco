@@ -3,7 +3,7 @@
   <img src="app/public/marca/vynco-logo-lockup-escuro.svg" alt="Vynco" width="320">
 </picture>
 
-![Beta](https://img.shields.io/badge/status-beta%20test-7FFFD4?style=flat-square&labelColor=0C1220) ![Versão](https://img.shields.io/badge/vers%C3%A3o-0.20.0%20beta-6C63FF?style=flat-square&labelColor=0C1220) ![Windows](https://img.shields.io/badge/Windows-10%20e%2011-F4F5FA?style=flat-square&labelColor=0C1220)
+![Beta](https://img.shields.io/badge/status-beta%20test-7FFFD4?style=flat-square&labelColor=0C1220) ![Versão](https://img.shields.io/badge/vers%C3%A3o-0.21.0%20beta-6C63FF?style=flat-square&labelColor=0C1220) ![Windows](https://img.shields.io/badge/Windows-10%20e%2011-F4F5FA?style=flat-square&labelColor=0C1220)
 
 **Sua carreira em outro nível.** Seus posts no ar, do seu jeito. Nada sai sem você.
 
@@ -17,30 +17,37 @@ O Vynco é um motor de conteúdo para LinkedIn, para qualquer profissão:
 
 **[Baixar o beta para testar](https://github.com/otavio-guerra/Vynco/releases)** (Windows, instalador `.exe`)
 
-![Início do Vynco: o próximo post em destaque e a agenda por dia](docs/img/vynco-inicio.png)
+![Início do Vynco: o que espera você, candidaturas, números e os próximos posts](docs/img/vynco-inicio.png)
 
-![Peça à sua IA: o plano que a IA entendeu, o que vai usar e o gasto, antes de fazer](docs/img/vynco-pedidos.png)
+<img src="docs/img/vynco-pedidos.png" width="420" alt="Peça à sua IA: o plano de um vídeo animado com as suas telas, o que vai usar e o gasto, antes de fazer">
 
 | Revisar | Agenda |
 |---|---|
 | ![Revisar: esperando você, aprovados e rascunhos](docs/img/vynco-fila.png) | ![Agenda do mês com o que sai e quando](docs/img/vynco-calendario.png) |
-| **Criar e modo automático** | **Estratégia** |
-| ![Criar: modo automático com o plano da semana e a folga das IAs](docs/img/vynco-criar.png) | ![Estratégia em uma frase](docs/img/vynco-estrategia.png) |
+| **Criar** | **Estratégia** |
+| ![Criar: modelos recomendados para o seu objetivo](docs/img/vynco-criar.png) | ![Estratégia em uma frase](docs/img/vynco-estrategia.png) |
 | **Conexões** | **Vagas** |
-| ![Conexões: tipos de pessoa com nota de 0 a 10, convite no seu tom e abas](docs/img/vynco-rede.png) | ![Vagas com nota de 0 a 10, link conferido e abas](docs/img/vynco-vagas.png) |
+| ![Conexões: tipos de pessoa que combinam com o seu objetivo, convite no seu tom e abas](docs/img/vynco-rede.png) | ![Vagas: lista e detalhe lado a lado, link conferido e candidaturas](docs/img/vynco-vagas.png) |
 | **Convites que você mandou** | **Menu da conta** |
-| ![Convites anotados, com filtros e a situação de cada um](docs/img/vynco-convites.png) | ![Menu da conta: uso das IAs, IA reserva e Magnific](docs/img/vynco-conta.png) |
+| ![Convites anotados, separados por situação](docs/img/vynco-convites.png) | ![Menu da conta: uso das IAs, IA reserva e Magnific](docs/img/vynco-conta.png) |
 
 ![Vynco Design System 1.0](docs/img/design-system.png)
 
-<sub>Capturas da demonstração (versão 0.19), com dados de exemplo.</sub>
+<sub>Capturas da demonstração (versão 0.21), com dados de exemplo.</sub>
+
+## Novidades da 0.21
+- **Vídeo e GIF animados, feitos no seu PC.** A sua IA escreve a cena e o Vynco transforma em vídeo com o [HyperFrames](https://github.com/heygen-com/hyperframes), sem gastar créditos de imagem. Precisa do Node.js e do FFmpeg instalados.
+- **Suas telas dentro da animação.** Aponte uma pasta e escolha quantas imagens entram na cena (até 9).
+- **Uma rotina por tipo de post.** Notícia, dica de UX, projeto e bastidor podem se repetir em dias e horas diferentes. Tudo continua esperando a sua aprovação.
+- **career-ops no Vynco.** Se a pasta do [career-ops](https://github.com/career-ops-hq/career-ops) estiver neste PC, o Início avisa quando há kits prontos ou vagas novas, e a aba **Candidaturas** mostra os dois. Só leitura: quem envia é você.
+- **Números do LinkedIn.** Importe a planilha de análises na hora ou ligue a leitura automática da pasta Downloads.
 
 ## Novidades da 0.20
 - **Tudo já vem no instalador.** O OpenCode (IA grátis, sem assinatura), o Real-ESRGAN (melhorar imagens no seu PC, grátis) e o npm (para instalar Codex, Gemini, Copilot e Qwen sem o Node.js) vêm dentro do Vynco. Cada um sai do site oficial, numa versão fixa e conferida pela impressão digital.
 - **Sua IA (Ajustes).** Cartões para escolher a principal e a reserva, com login, "Testar agora" e modelo e esforço dentro de cada cartão. O OpenCode lista os modelos grátis do OpenCode Zen.
 - **Agenda.** Trocar data e hora sem erro, visão da semana e os posts mais fáceis de achar.
 - **Conexões e Vagas.** Funil de candidaturas, filtro por data de publicação, lista e detalhe lado a lado e **Preparar candidatura**: resumo, carta e respostas pela sua IA, para você revisar e copiar.
-- **No ar.** Anote impressões, reações, comentários e compartilhamentos e veja a taxa de interação. Lembrete para repostar daqui a 3 meses, aviso da primeira hora e uma retrospectiva da semana no Início.
+- **No ar.** Importe a planilha de análises do LinkedIn (ou deixe o Vynco ler sozinho a que cair em Downloads) ou anote os números à mão, e veja a taxa de interação. Lembrete para repostar daqui a 3 meses, aviso da primeira hora e uma retrospectiva da semana no Início.
 - **Seu tom e referências (Estratégia).** Importe os seus posts antigos (`Shares.csv` da cópia dos seus dados do LinkedIn) para a IA escrever no seu tom, e guarde posts de outras pessoas como referência de estrutura (só estrutura, nunca as frases).
 - **Modo entrevista.** Três perguntas sobre a sua semana viram um pedido para a sua IA, usando só o que você contou.
 - **Visual e uso.** Melhor contraste no tema claro, modo de efeitos leves, som desligado por padrão, menus que fecham ao trocar de tela, ajuda nos campos e "Exportar meus dados" (sem chaves nem senhas).
@@ -148,7 +155,7 @@ Ao lado de "Revisar" e "Agenda", um número mostra quantos posts esperam você e
 - **Primeiro post:** no fim da entrada, "Criar meu primeiro post" já pede à sua IA o modelo mais indicado para o seu objetivo e leva você para Revisar, onde o post chega pronto.
 - **Revisar:** agendar aqui funciona como na Agenda: dia e hora, sugerindo o próximo dia útil livre no horário que você costuma usar, com "Ver na Agenda". Mostra os posts esperando você, os aprovados e os rascunhos (o que já foi ao ar fica em Agenda → No ar). Cada peça ao lado de uma prévia de como ela fica no feed. Aprovar (`A`), publicar agora (`P`) ou **Agendar** para um dia e hora. Agendar um post que ainda não foi aprovado pede a aprovação junto.
 - **Agenda → Calendário:** o mês com o que já foi ao ar, o que está agendado e o que as rotinas vão criar. Passar o mouse num post mostra a miniatura, o horário e o estado. Clique num dia para ver a lista, mudar o horário, tirar da agenda ou agendar um post ali. Os posts sem data ficam ao lado e podem ser arrastados para um dia. As setas do teclado andam pelos dias.
-- **Agenda → No ar:** o que saiu, quando e o link para ver no LinkedIn. A API do LinkedIn não libera curtidas nem alcance para apps comuns, então o Vynco não inventa métricas.
+- **Agenda → No ar:** o que saiu, quando e o link para ver no LinkedIn. A API do LinkedIn não libera curtidas nem alcance para apps comuns, então os números vêm da planilha que o próprio LinkedIn exporta, ou do que você anotar.
 - **Publicação agendada:** o Vynco publica no horário só o que está aprovado, e só enquanto estiver aberto. Se estiver fechado na hora, publica assim que você abrir. Se o post não estiver aprovado quando der a hora, ele sai da agenda e o app avisa.
 - **Criar → Modelos:** "Escrever você mesmo" (o editor), três modelos **recomendados para você** (pelo seu objetivo e pela sua área) e os outros modelos. "Criar agora" pede a peça para a sua IA. "Repetir" escolhe os dias da semana e a hora em que ela cria sozinha, enquanto o app estiver aberto. Cada peça chega em Revisar esperando você.
 

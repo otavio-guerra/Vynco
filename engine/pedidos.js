@@ -15,6 +15,7 @@ const AG = require('./agentes.js')
 const PERFIS = require('./perfis.js')
 const IMAGEM = require('./imagem/index.js')
 const M = require('./midia.js')
+const ANIM = require('./animado.js')
 
 const ARQ = () => C.ws('pedidos', 'pedidos.json'), REP = () => C.ws('pedidos', 'repeticoes.json')
 const { ler, gravar } = require('./json.js')
@@ -23,8 +24,10 @@ const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(
 const dia = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const HHMM = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '').trim()) ? String(v).trim() : null
 const slug = t => String(t || 'post').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'post'
-const FORMATOS = { texto: 'Post de texto', carrossel: 'Carrossel em PDF', fotos: 'Post com as suas fotos', imagem: 'Imagem gerada no Magnific', video: 'Vídeo gerado no Magnific' }
+const FORMATOS = { texto: 'Post de texto', carrossel: 'Carrossel em PDF', fotos: 'Post com as suas fotos', animado: 'Vídeo animado (feito no seu PC)', gif: 'GIF animado (feito no seu PC)', imagem: 'Imagem gerada no Magnific', video: 'Vídeo gerado no Magnific' }
 const MAGNIFIC = f => f === 'imagem' || f === 'video'
+const CENA = f => f === 'animado' || f === 'gif'   // a IA escreve a cena e o Vynco renderiza
+const USA_PASTA = pl => pl.formato === 'fotos' || !!pl.pasta && (pl.formato === 'video' || CENA(pl.formato))
 const FOTO = /\.(jpe?g|png)$/i
 const MAX_FOTO = 15 * 1024 * 1024
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
@@ -52,9 +55,11 @@ Formatos possíveis:
 - carrossel: carrossel em PDF desenhado pelo Vynco (5 a 8 slides).
 - fotos: post com fotos de uma pasta do computador (a pessoa diz qual pasta).
 - imagem: uma imagem gerada por IA no Magnific (gasta créditos).
-- video: um vídeo curto gerado por IA no Magnific (gasta créditos). Se a pessoa disser uma pasta de fotos, o vídeo anima a foto mais recente.
+- animado: um vídeo curto com texto e formas em movimento, feito no computador da pessoa (não gasta créditos). Se a pessoa disser uma pasta, as imagens dela (telas, fotos) entram na cena.
+- gif: a mesma animação, curta e em repetição, quando a pessoa pede um GIF.
+- video: uma cena filmada ou realista gerada por IA no Magnific (gasta créditos). Se a pessoa disser uma pasta de fotos, o vídeo anima a foto mais recente.
 Regras:
-- Use o formato que a pessoa pediu. Se ela não disser, use texto.
+- Use o formato que a pessoa pediu. Se ela não disser, use texto. Se pedir um vídeo sem falar em cena realista, foto animada ou Magnific, use animado.
 - Horários: "de manhã" = 09:00, "no almoço" = 12:00, "à tarde" = 15:00, "à noite" = 19:00. "hoje", "amanhã" e dias da semana contam a partir de agora.
 - "todo dia" = dias [1,2,3,4,5] (segunda a sexta), a não ser que ela inclua o fim de semana. "toda segunda" = [1]. 0 é domingo.
 - Não invente pasta, tema nem horário que a pessoa não disse. Use "duvida" só quando for impossível fazer sem a resposta (ex.: pediu fotos sem dizer a pasta). Horário de publicação não é essencial: sem ele, o post fica sem horário. Não peça para confirmar o que ela já disse.
@@ -115,11 +120,12 @@ function conferir(pl, { usadas = [] } = {}) {
   if (!ag) bloqueios.push('Escolha a sua IA em Ajustes antes.')
   if (pl.duvida) bloqueios.push(pl.duvida)
   let fotos = null
-  if (pl.formato === 'fotos' || (pl.formato === 'video' && pl.pasta)) {
-    const p = pastaOk(pl.pasta)
+  if (USA_PASTA(pl)) {
+    const p = pastaOk(pl.pasta); if (CENA(pl.formato)) usadas = []   // na cena, as telas podem se repetir
     if (!p.ok) bloqueios.push(p.erro)
     else { const l = fotosDa(p.abs, usadas); fotos = { pasta: p.abs, novas: l.length, usar: Math.min(l.length, pl.formato === 'video' ? 1 : pl.quantasFotos) }; if (!l.length) (pl.repetir ? avisos : bloqueios).push(pl.repetir ? 'A pasta ainda não tem fotos novas: nos dias sem foto nova, a repetição pula o post e avisa você.' : 'Não achei fotos (JPG ou PNG, até 15 MB) novas nessa pasta.') }
   }
+  if (CENA(pl.formato)) { const f = ANIM.falta(); if (f) bloqueios.push(f) }
   let magnific = null
   if (MAGNIFIC(pl.formato)) {
     const pv = IMAGEM.provedores().find(x => x.id === 'magnific')
@@ -228,6 +234,23 @@ Formato: post com fotos. O Vynco já copiou ${extra.fotos} foto(s) da pasta dela
 Na mesma pasta, crie:
 ${post}
 - para cada foto, um texto alternativo curto (o que a foto mostra, para quem não enxerga): 01.alt.txt, 02.alt.txt…${fim}`
+  if (CENA(pl.formato)) return `${comum}
+
+Formato: ${pl.formato === 'gif' ? 'GIF animado, vertical (1080x1350), de 3 a 6 segundos, com uma ideia só. Ele repete sem parar: o último quadro precisa voltar ao primeiro sem tranco' : 'vídeo animado, vertical (1080x1350), de 8 a 15 segundos e sem som'}. Você escreve a cena e o Vynco renderiza: não tente gerar o arquivo final.
+Edite workspace/avulsos/${alvo.id}/cena/index.html, que já tem a estrutura certa. Troque o conteúdo, o estilo e a animação:
+- Mantenha o #root com os atributos data-*, a linha do GSAP e a linha window.__timelines["main"]. Ajuste data-duration ao tempo da animação.
+- O primeiro quadro é a capa no feed: o gancho já está visível nele (anime só posição ou escala, sem começar com opacity 0).
+- ${pl.formato === 'gif' ? 'Uma cena só, com pouco texto (até 8 palavras) sempre visível: o que se mexe é o desenho.' : 'De 3 a 5 cenas curtas, cada uma com uma ideia. A última termina com uma pergunta ou conclusão.'}
+- Cada texto fica parado na tela tempo suficiente para ser lido (uns 3 segundos por frase). Textos de 44 px ou mais, a 90 px ou mais das bordas, sem sobrepor cenas.
+- Conte a ideia com um objeto que age na tela (um cursor que clica, um cartão que vira outro, uma palavra que troca), não só com texto que aparece e some. Preencha o quadro: título com 90 px ou mais e o objeto grande embaixo.
+${pl.formato === 'gif' ? '' : `- Uma cena entra na outra por algo que já está na tela: o botão cresce e vira o fundo, os cartões de um problema viram os da solução, o fundo muda de cor. Nada de apagar tudo para começar de novo, e no máximo uma troca por sumiço.
+`}- Varie o movimento: chegada com expo.out (0,5 a 0,9 s), câmera ou cor com power2.inOut, saída com power3.in e mais curta que a entrada. Sobreponha as entradas. Texto que chegou fica parado, sem flutuar nem pulsar.
+- O cursor não cobre o texto do botão, e o que ficou atrás do fundo novo recebe opacity 0. Texto que troca de palavra precisa caber na largura maior.
+- Toda a animação vai na timeline do GSAP, com fromTo: nada de setTimeout, Math.random ou repetição infinita.
+${extra.fotos ? `- Use as imagens dela: o Vynco copiou ${extra.fotos} para workspace/avulsos/${alvo.id}/cena/ (01, 02…). Abra cada uma antes de escrever e ponha na cena só pelo nome do arquivo, como <img src="01.png" alt="">, sem deformar. Mostre a tela grande, com zoom ou deslocamento até o detalhe de que o texto fala. Fale só do que dá para ver nelas. Se aparecer dado pessoal (nome, e-mail, telefone, valor), não mostre essa parte.
+` : ''}- Use as cores de T em engine/brand/lib.js, a fonte Inter e formas em CSS ou SVG dentro do próprio arquivo. O vídeo é recusado se carregar qualquer coisa de fora da pasta da cena.
+Na pasta workspace/avulsos/${alvo.id}/, crie também:
+${post}${fim}`
   if (MAGNIFIC(pl.formato)) return `${comum}
 
 Formato: ${pl.formato === 'video' ? 'vídeo curto' : 'imagem'}. O Vynco está gerando ${pl.formato === 'video' ? 'o vídeo' : 'a imagem'} no Magnific com esta descrição: "${pl.formato === 'video' ? pl.videoPrompt : pl.imagemPrompt}". O arquivo entra na pasta quando ficar pronto: você não precisa mexer nele.
@@ -248,16 +271,17 @@ async function fazer(p, rep = null) {
   const passo = t => { p.passos.push({ t: Date.now(), texto: t }); salvar(p) }
   try {
     let fotos = [], origem = null
-    if (pl.formato === 'fotos' || (pl.formato === 'video' && pl.pasta)) {
+    if (USA_PASTA(pl)) {
       const ok = pastaOk(pl.pasta); if (!ok.ok) throw new Error(ok.erro)
-      fotos = fotosDa(ok.abs, rep ? rep.usadas : []).slice(0, pl.formato === 'video' ? 1 : pl.quantasFotos).reverse()
+      fotos = fotosDa(ok.abs, rep && !CENA(pl.formato) ? rep.usadas : []).slice(0, pl.formato === 'video' ? 1 : pl.quantasFotos).reverse()
       if (!fotos.length) throw Object.assign(new Error('Nenhuma foto nova na pasta.'), { pular: true })
-      if (pl.formato === 'fotos') {
-        fs.mkdirSync(pasta, { recursive: true })
-        fotos.forEach((f, k) => fs.copyFileSync(f.abs, path.join(pasta, `${String(k + 1).padStart(2, '0')}${path.extname(f.nome).toLowerCase().replace('.jpeg', '.jpg')}`)))
+      if (pl.formato === 'fotos' || CENA(pl.formato)) {
+        const dest = CENA(pl.formato) ? path.join(pasta, 'cena') : pasta
+        fs.mkdirSync(dest, { recursive: true })
+        fotos.forEach((f, k) => fs.copyFileSync(f.abs, path.join(dest, `${String(k + 1).padStart(2, '0')}${path.extname(f.nome).toLowerCase().replace('.jpeg', '.jpg')}`)))
         passo(`Copiei ${fotos.length} foto(s) de ${ok.abs}.`)
       } else { origem = M.guardar(fotos[0].nome, fs.readFileSync(fotos[0].abs), { origem: 'pedido', pedido: p.id }).arquivo; passo(`A foto ${fotos[0].nome} vai virar vídeo.`) }
-      if (rep) { rep.usadas = [...rep.usadas, ...fotos.map(f => f.chave)].slice(-2000); salvarRep(rep) }
+      if (rep && !CENA(pl.formato)) { rep.usadas = [...rep.usadas, ...fotos.map(f => f.chave)].slice(-2000); salvarRep(rep) }
     }
     if (MAGNIFIC(pl.formato)) {
       const op = pl.formato === 'video' ? 'video' : 'gerar'
@@ -265,6 +289,7 @@ async function fazer(p, rep = null) {
       p.magnific = { job: job.id, op, estado: 'rodando', estimativa: job.estimativa ? { valor: job.estimativa.total, moeda: job.estimativa.moeda, nota: job.estimativa.nota } : null }
       passo(`Pedi ${op === 'video' ? 'o vídeo' : 'a imagem'} ao Magnific (1 operação).`)
     }
+    if (CENA(pl.formato)) { fs.mkdirSync(path.join(pasta, 'cena'), { recursive: true }); fs.writeFileSync(path.join(pasta, 'cena', 'index.html'), ANIM.BASE, 'utf8') }
     const arq = C.ws('pedidos', `${p.id}.md`)
     fs.mkdirSync(path.dirname(arq), { recursive: true })
     fs.writeFileSync(arq, instrucoes(p, alvo, { fotos: fotos.length, anteriores: rep ? rep.posts.slice(-3).map(x => x.titulo) : [] }), 'utf8')
@@ -292,6 +317,19 @@ async function fazer(p, rep = null) {
       if (!naFila) return salvar({ ...x, estado: 'falhou', fim: Date.now(), erro: 'A IA terminou, mas o post não apareceu em Revisar. Veja o registro.' })
       if (rep) { rep.posts = [...(rep.posts || []), { quando: Date.now(), titulo: naFila.title, kind: alvo.kind, id: alvo.id }].slice(-30); salvarRep(rep) }
       x.titulo = naFila.title
+      if (CENA(pl.formato)) {
+        rascunho(pasta, true)   // só vai para Revisar com o vídeo pronto
+        x.passos.push({ t: Date.now(), texto: 'A cena está pronta. O Vynco está renderizando.' }); salvar(x)
+        try {
+          const cena = path.join(pasta, 'cena', 'index.html')
+          if (fs.readFileSync(cena, 'utf8') === ANIM.BASE) throw new Error('A IA não escreveu a cena do vídeo.')
+          const v = await ANIM.renderizar(cena, path.join(pasta, pl.formato === 'gif' ? '01.gif' : 'video.mp4'), pr => { PROC[p.id] = pr })
+          x.passos.push({ t: Date.now(), texto: `${pl.formato === 'gif' ? 'GIF' : 'Vídeo'} de ${v.duracao} s pronto.${v.avisos ? ' O conferidor achou algo no layout: olhe se algum texto ficou cortado ou difícil de ler.' : ''}` })
+        } catch (e) { delete PROC[p.id]; if ((pedido(p.id) || {}).estado !== 'cancelado') salvar({ ...x, estado: 'falhou', fim: Date.now(), erro: e.message }); return }
+        delete PROC[p.id]
+        if ((pedido(p.id) || {}).estado === 'cancelado') return
+        rascunho(pasta, false)
+      }
       if (x.magnific && x.magnific.estado === 'rodando') {
         rascunho(pasta, true)
         x.passos.push({ t: Date.now(), texto: 'A legenda está pronta. Esperando o Magnific terminar.' })

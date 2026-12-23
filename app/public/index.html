@@ -113,7 +113,7 @@
     <p class="sub" data-in data-vc-s></p>
     <div class="vc-corpo" data-in data-vc-corpo aria-live="polite"></div>
     <div class="cta vc-cta" data-in><button class="btn ghost lg" type="button" data-vc-voltar hidden>Voltar</button><button class="btn accent lg" type="button" data-vc-ok>Continuar</button><button class="link soft" type="button" data-vc-depois title="Vai direto para o resumo. Dá para completar o perfil depois em Estratégia.">Completar depois</button><span class="hint"><kbd class="sm">Enter</kbd></span></div>
-    <div class="cta small" data-in><button class="link soft" data-next>Pular a apresentação</button></div>
+    <div class="cta small" data-in><button class="link soft" data-next data-vc-pular>Pular a apresentação</button></div>
   </section>
 
   <section class="scene" data-scene="agente" hidden>
@@ -275,8 +275,8 @@
           <header class="ed-box-h"><h3>Quem é você no LinkedIn</h3><span class="tag" data-pf-conta></span></header>
           <div class="fields two">
             <label><span>Nome</span><input data-pf="nome" maxlength="80" placeholder="Como você assina"></label>
-            <label><span>Área de atuação</span><input data-pf="area" maxlength="200" placeholder="Ex.: designer de produto para fintechs"></label>
-            <label class="full"><span>Para quem você escreve</span><input data-pf="publico" maxlength="300" placeholder="Ex.: líderes de produto, recrutadores de design e outros designers"></label>
+            <label><span>Área de atuação</span><input data-pf="area" maxlength="500" placeholder="Ex.: designer de produto para fintechs"></label>
+            <label class="full"><span>Para quem você escreve</span><input data-pf="publico" maxlength="500" placeholder="Ex.: líderes de produto, recrutadores de design e outros designers"></label>
           </div>
           <div class="es-linha"><span>Objetivo no LinkedIn</span><div class="chips" data-pf-chips="objetivo"></div></div>
           <div class="es-linha"><span>Tom de voz</span><div class="chips" data-pf-chips="tom"></div></div>
@@ -348,7 +348,7 @@
         </div>
         <div class="ed-acoes"><button class="btn accent" data-rd-ir="vagas">Buscar vagas</button><span class="fine">Os filtros já valem para a lista. "Buscar vagas" traz vagas novas com eles.</span></div>
       </section>
-      <nav class="rd-tabs" role="tablist" aria-label="Partes de Vagas" data-rd-tabs="vagas"><button type="button" role="tab" data-rd-tab="vagas">Vagas para você<span class="n" data-tn="vagas"></span></button><button type="button" role="tab" data-rd-tab="buscas">Buscas prontas</button><button type="button" role="tab" data-rd-tab="candidaturas">Candidaturas que você mandou<span class="n" data-tn="candidaturas"></span></button></nav>
+      <nav class="rd-tabs" role="tablist" aria-label="Partes de Vagas" data-rd-tabs="vagas"><button type="button" role="tab" data-rd-tab="vagas">Vagas para você<span class="n" data-tn="vagas"></span></button><button type="button" role="tab" data-rd-tab="buscas">Buscas prontas</button><button type="button" role="tab" data-rd-tab="candidaturas">Candidaturas<span class="n" data-tn="candidaturas"></span></button></nav>
       <div class="vg-barra" data-in data-rd-sec="vagas"><header class="rd-h"><h2><svg class="icr" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="12" height="9" rx="1.8"/><path d="M5.8 5V3.8a.9.9 0 0 1 .9-.9h2.6a.9.9 0 0 1 .9.9V5M2 9h12"/></svg>Vagas para você</h2><span class="tag" data-rd-nv></span></header><p class="fine vg-auto" data-vg-auto></p><div class="filters chips" data-vg-filtro></div></div>
       <div class="vg-lista" data-in data-rd-vagas data-rd-sec="vagas"></div>
       <section class="glass ed-box rd-buscas" data-in data-vg-buscas data-rd-sec="buscas"></section>

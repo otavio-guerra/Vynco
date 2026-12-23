@@ -1,0 +1,2 @@
+# o cmd do Windows lê errado blocos com quebra de linha LF
+*.cmd text eol=crlf
