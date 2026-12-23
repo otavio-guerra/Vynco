@@ -10,7 +10,7 @@ As peças são SVG gerados por código e exportados para PNG/PDF pelo Edge.
 ## Onde está cada coisa
 - `engine/brand/lib.js`: tokens (`T`), fontes (`FONT`), `Board` (a prancheta SVG) e peças base (`frame`, `button`, `plaque`, `chip`, `bar`, `header`, `section`, `contrast`).
 - `engine/brand/kit.js`: `kit(board)` devolve as peças de post (`title`, `kick`, `para`, `card`, `chips`, `bubble`, `status`, `img`) e `chrome` desenha cabeçalho e rodapé. Quadro padrão `W` x `H` (1080 x 1350).
-- Imagens: só da pasta configurada em `assetsDir` (padrão `examples/assets`).
+- Imagens: só da pasta de imagens do usuário; `k.img(arquivo)` já procura nela.
 
 ## Regras
 - Se o perfil em uso tiver "usar nas peças geradas" ligado, `lib.js` já troca as cores e fontes pelos da marca do perfil (veja `workspace/perfil.md`). Use sempre os tokens de `T` e `FONT`, nunca cores fixas no código.

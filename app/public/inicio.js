@@ -311,9 +311,7 @@ function desenharInicio() {
   // números que ajudam a decidir: a semana contra a meta, o que espera você, quando sai o próximo e o que já saiu
   const seg = new Date(); seg.setHours(0, 0, 0, 0); seg.setDate(seg.getDate() - ((seg.getDay() + 6) % 7)); const dom = new Date(seg); dom.setDate(seg.getDate() + 7)
   const naSemana = q => q && new Date(q) >= seg && new Date(q) < dom
-  const semana = FILA.filter(i => naSemana(i.published?.quando) || (!i.published && naSemana(i.agendado))).length
   const meta = /todo dia/i.test(INI_FREQ) ? 5 : /1 vez/i.test(INI_FREQ) ? 1 : /2 a 3/i.test(INI_FREQ) ? 3 : 0
-  const mes = pub.filter(i => String(i.published.quando || '').slice(0, 7) === hoje0().slice(0, 7)).length
   // uma ação principal no topo: o que espera você; e o perfil incompleto, que deixa tudo mais genérico
   const faltaPf = INI_PF ? [['área', INI_PF.area], ['público', INI_PF.publico], ['objetivo', INI_PF.objetivo]].filter(x => !String(x[1] || '').trim()).map(x => x[0]) : []
   const guia = guiaInicio(faltaPf)

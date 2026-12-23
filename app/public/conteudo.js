@@ -84,7 +84,7 @@ function desenharFila() {
 function detalhe() {
   const i = visiveis()[foco], d = $('[data-detail]')
   if (!i) { d.hidden = true; return } d.hidden = false
-  const l = ST?.linkedin || {}, nome = l.name || 'Você'
+  const l = ST?.linkedin || {}
   const chars = i.caracteres ?? (i.caption || '').trim().length, passou = chars > LIMITE
   const editar = i.kind === 'avulsos' && i.pasta && !i.published ? `<button class="btn" data-q="editar">Editar</button>` : ''
   const acoes = i.published ? `<a class="btn" href="${esc(urlOk(i.published.link))}" target="_blank" rel="noopener">Ver no LinkedIn</a>`

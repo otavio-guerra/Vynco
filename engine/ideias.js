@@ -1,16 +1,17 @@
 'use strict'
 // Ideias do dia: a IA propõe 3 posts sozinha, a partir do perfil e do que já saiu. Uma vez por dia, guardadas em workspace/ideias.json.
 // Cada ideia já vem como um pedido pronto (vai para "Peça à sua IA") e com o porquê dela.
-const fs = require('fs')
 const C = require('./config.js')
 const F = require('./formatos.js')
+const PERFIS = require('./perfis.js')
+const J = require('./json.js')
 
 const FORMATOS = ['texto', 'carrossel', 'fotos', 'imagem', 'video']
 const ARQ = () => C.ws('ideias.json')
 const hoje = () => new Date().toLocaleDateString('sv')   // AAAA-MM-DD no horário local
 
 function prompt() {
-  const perfil = (() => { try { return fs.readFileSync(C.ws('perfil.md'), 'utf8').slice(0, 4000) } catch { return '' } })()
+  const perfil = PERFIS.resumoSalvo()
   const rec = F.recentes(8).map(r => `- ${r.gancho}`).join('\n')
   const dia = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   return `Você sugere posts de LinkedIn para uma pessoa. Português do Brasil. Hoje é ${dia}.
@@ -26,8 +27,7 @@ Responda SOMENTE com um JSON neste formato:
 }
 
 function ler(saida) {
-  const m = String(saida || '').match(/\{[\s\S]*\}/); if (!m) throw new Error('A IA não devolveu as ideias. Tente de novo.')
-  let j; try { j = JSON.parse(m[0]) } catch { throw new Error('A IA devolveu um texto que não deu para ler. Tente de novo.') }
+  const j = PERFIS.extrairJSON(saida)
   const t = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n)
   const ideias = (Array.isArray(j.ideias) ? j.ideias : []).map(x => ({ titulo: t(x.titulo, 80), formato: FORMATOS.includes(x.formato) ? x.formato : 'texto', pedido: t(x.pedido, 600), porque: t(x.porque, 300) }))
     .filter(x => x.titulo && x.pedido).slice(0, 3)
@@ -36,7 +36,7 @@ function ler(saida) {
 }
 
 // as de hoje, se já existem (não gasta nada)
-function doDia() { try { const j = JSON.parse(fs.readFileSync(ARQ(), 'utf8')); return j.dia === hoje() ? j : null } catch { return null } }
+function doDia() { const j = J.ler(ARQ()); return j && j.dia === hoje() ? j : null }
 
 let rodando = null
 function gerar(ag, perguntar) {
@@ -44,7 +44,7 @@ function gerar(ag, perguntar) {
   rodando = (async () => {
     const ideias = ler(await perguntar(ag, prompt(), { timeout: 180000 }))
     const j = { dia: hoje(), quando: new Date().toISOString(), ideias }
-    fs.writeFileSync(ARQ(), JSON.stringify(j, null, 2), 'utf8'); return j
+    J.gravar(ARQ(), j); return j
   })().finally(() => { rodando = null })
   return rodando
 }

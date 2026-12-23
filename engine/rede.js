@@ -4,13 +4,12 @@
 // os termos do LinkedIn. Então: a IA pesquisa na web (só leitura), sugere TIPOS de pessoas (nunca nomes inventados)
 // com a busca pronta para abrir no próprio LinkedIn, e lista vagas públicas cujo link é conferido antes de aparecer.
 // Convites e candidaturas são sempre feitos pela pessoa.
-const fs = require('fs')
 const path = require('path')
 const C = require('./config.js')
 const PERFIS = require('./perfis.js')
 
 const arq = id => path.join(C.ws('perfis'), id, 'rede.json')
-const ler = (p, d) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')) } catch { return d } }
+const { ler, gravar: gravarJSON } = require('./json.js')
 const txt = (v, n = 300) => String(v ?? '').trim().slice(0, n)
 const longos = (v, n) => (Array.isArray(v) ? v : []).map(x => txt(x, 320)).filter(Boolean).slice(0, n)
 const lista = (v, n) => (Array.isArray(v) ? v : []).map(x => txt(x, 140)).filter(Boolean).slice(0, n)
@@ -82,7 +81,7 @@ function buscar(id, agente, perguntar, { tipo = 'ambos', local = '', modalidade 
     }
     const termo = p.area || p.temas[0] || ''
     const dados = { auto: !!auto, conexoes: tipo === 'vagas' ? antes.conexoes : conexoes, seguir: tipo === 'vagas' ? antes.seguir : seguir, vagas, descartadas, prefs, maisVagas: buscaVagas(termo, prefs.local), agente, quando: new Date().toISOString() }
-    fs.mkdirSync(path.dirname(arq(id)), { recursive: true }); fs.writeFileSync(arq(id), JSON.stringify(dados, null, 2), 'utf8')
+    gravarJSON(arq(id), dados)
     Object.assign(J, { estado: 'pronto' })
   }).catch(e => Object.assign(J, { estado: 'falhou', erro: e.message }))
   return { estado: 'rodando' }
@@ -104,7 +103,7 @@ function anotarConvite(id, b = {}) {
     else if (b.acao === 'remover') l.splice(l.indexOf(c), 1)
     else throw new Error('ação desconhecida')
   }
-  fs.mkdirSync(path.dirname(arqConv(id)), { recursive: true }); fs.writeFileSync(arqConv(id), JSON.stringify(l.slice(0, 1000), null, 2), 'utf8')
+  gravarJSON(arqConv(id), l.slice(0, 1000))
   return l
 }
 // ---------------------------------------------------------------- candidaturas que você mandou
@@ -125,7 +124,7 @@ function anotarCandidatura(id, b = {}) {
     else if (b.acao === 'remover') l.splice(l.indexOf(c), 1)
     else throw new Error('ação desconhecida')
   }
-  fs.mkdirSync(path.dirname(arqCand(id)), { recursive: true }); fs.writeFileSync(arqCand(id), JSON.stringify(l.slice(0, 1000), null, 2), 'utf8')
+  gravarJSON(arqCand(id), l.slice(0, 1000))
   return l
 }
 const estado = () => JOB && { id: JOB.id, tipo: JOB.tipo, estado: JOB.estado, erro: JOB.erro, inicio: JOB.inicio }
@@ -157,7 +156,7 @@ Responda só com JSON:
     if (!c2) throw new Error('A candidatura foi apagada.')
     c2.prep = { resumo: txt(r.resumo, 900), carta: longos(r.carta, 6), perguntas: longos(r.perguntas, 6), falta: longos(r.falta, 5), quando: new Date().toISOString() }
     if (!c2.prep.resumo && !c2.prep.carta.length) throw new Error('A IA não devolveu a preparação. Tente de novo.')
-    fs.writeFileSync(arqCand(id), JSON.stringify(l2, null, 2), 'utf8')
+    gravarJSON(arqCand(id), l2)
     Object.assign(J, { estado: 'pronto' })
   }).catch(e => Object.assign(J, { estado: 'falhou', erro: e.message }))
   return { estado: 'rodando' }

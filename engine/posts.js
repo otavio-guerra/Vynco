@@ -12,7 +12,7 @@ const { montar, LIMITE } = require('./linkedin/publicar.js')
 const AV = C.ws('avulsos'), LIXEIRA = C.ws('lixeira', 'avulsos')
 const ID = /^[a-z0-9][a-z0-9-]{0,60}$/
 const okDe = id => path.join(AV, 'aprovados', id + '.ok')
-const lerJSON = (p, d = null) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')) } catch { return d } }
+const { ler: lerJSON } = require('./json.js')
 const semOrdem = n => n.replace(/^\d{2}-/, '')
 const ehMidia = n => !!M.tipoDe(n)
 

@@ -7,7 +7,7 @@ const C = require('./config.js')
 
 const ESTRUTURAS = ['historia', 'contraria', 'licao', 'bastidor', 'lista', 'antes-depois', 'pergunta', 'micro']
 const GANCHOS = ['cena', 'opiniao', 'confissao', 'contraste', 'pergunta', 'frase-curta']
-const lerJSON = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch { return {} } }
+const { ler } = require('./json.js')
 
 // os posts mais novos de workspace/avulsos: primeira linha da legenda e o molde gravado no post.json
 function recentes(n = 8) {
@@ -17,7 +17,7 @@ function recentes(n = 8) {
     .sort((a, b) => b.t - a.t).slice(0, n)
     .map(({ d }) => {
       const gancho = (fs.readFileSync(path.join(d, 'legenda.txt'), 'utf8').split('\n').find(l => l.trim()) || '').trim().slice(0, 140)
-      const j = lerJSON(path.join(d, 'post.json'))
+      const j = ler(path.join(d, 'post.json'), {})
       return { gancho, estrutura: j.estrutura || null, tipoGancho: j.gancho || null }
     })
 }

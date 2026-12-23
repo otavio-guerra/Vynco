@@ -100,7 +100,7 @@ function tourClicouAlvo() {
 async function tourIr(i) {
   if (i < 0 || i >= TOUR.length || TOUR_ANDANDO) return
   TOUR_ANDANDO = true
-  const ant = TOUR_I; TOUR_I = i; const p = TOUR[i], t = $('#tour')
+  TOUR_I = i; const p = TOUR[i], t = $('#tour')
   // volta para um passo que estava em outra tela: reabre a tela certa
   // a tela por trás é a do último passo de clique antes deste (vale para avançar, voltar ou pular)
   { const c = [...TOUR.slice(0, i)].reverse().find(x => x.clique), tela = c ? c.clique : 'inicio', real = tela === 'conexoes' || tela === 'vagas' ? 'rede' : tela; if (atual?.dataset.scene !== real || (real === 'rede' && RD_FOCO !== tela)) { voltarPara = null; cena(tela, { som: false }) } }

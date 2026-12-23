@@ -1,21 +1,20 @@
 'use strict'
 // Ajustar o texto de um post com a IA, sem tocar em arquivo: entra o texto, sai o texto novo (ou 3 ganchos).
 // Quem salva é a pessoa, no editor; salvar tira a aprovação, como qualquer edição.
-const fs = require('fs')
-const C = require('./config.js')
+const PERFIS = require('./perfis.js')
 const { ESTRUTURAS } = require('./formatos.js')
 
 const ACOES = {
   curto: 'Deixe o post com no máximo metade do tamanho. Mantenha o gancho e a ideia principal; corte o que repete.',
   pessoal: 'Deixe o post mais pessoal: primeira pessoa, voz própria, um detalhe concreto. Não invente fatos: se faltar um detalhe, deixe entre colchetes para a pessoa completar, como [conte aqui o que aconteceu].',
   claro: 'Deixe o post mais claro e direto: frases curtas, uma ideia por parágrafo, sem jargão. Corrija o português.',
-  estrutura: e => `Reescreva o post com a estrutura "${e}" da skill vynco-legendas (história: cena, conflito e virada; contrária: o que todo mundo diz e o seu contraponto; lição: erro, aprendizado e o que faria diferente; bastidor: como você faz, com um detalhe de quem faz; lista: 3 a 5 itens numerados; antes-depois: como era, o que mudou e como ficou; pergunta: dilema curto e pergunta aberta; micro: 2 a 4 linhas, uma ideia só). Mantenha os fatos do original.`,
+  estrutura: e => `Reescreva o post com a estrutura "${e}" (história: cena, conflito e virada; contrária: o que todo mundo diz e o seu contraponto; lição: erro, aprendizado e o que faria diferente; bastidor: como você faz, com um detalhe de quem faz; lista: 3 a 5 itens numerados; antes-depois: como era, o que mudou e como ficou; pergunta: dilema curto e pergunta aberta; micro: 2 a 4 linhas, uma ideia só). Mantenha os fatos do original.`,
   ganchos: 'Escreva 3 ganchos novos para este post (a primeira linha, até 140 caracteres), cada um de um tipo: uma cena, uma opinião firme e um contraste. Não comece com "Você sabia" nem "Hoje quero falar".',
 }
 
 function prompt(texto, acao, rnd = Math.random) {
   if (!ACOES[acao]) throw new Error('ajuste desconhecido')
-  const perfil = (() => { try { return fs.readFileSync(C.ws('perfil.md'), 'utf8').slice(0, 4000) } catch { return '' } })()
+  const perfil = PERFIS.resumoSalvo()
   const outra = ESTRUTURAS[Math.floor(rnd() * ESTRUTURAS.length)]
   const pedido = typeof ACOES[acao] === 'function' ? ACOES[acao](outra) : ACOES[acao]
   const saida = acao === 'ganchos' ? '{"ganchos": ["...", "...", "..."]}' : '{"texto": "o post inteiro, já ajustado"}'
@@ -31,8 +30,7 @@ Responda SOMENTE com um JSON neste formato, sem nada antes ou depois: ${saida}` 
 
 // lê o JSON da resposta (a IA às vezes escreve algo em volta)
 function ler(saida, acao) {
-  const m = String(saida || '').match(/\{[\s\S]*\}/); if (!m) throw new Error('A IA não devolveu o texto. Tente de novo.')
-  let j; try { j = JSON.parse(m[0]) } catch { throw new Error('A IA devolveu um texto que não deu para ler. Tente de novo.') }
+  const j = PERFIS.extrairJSON(saida)
   if (acao === 'ganchos') {
     const g = (Array.isArray(j.ganchos) ? j.ganchos : []).map(x => String(x || '').trim().slice(0, 200)).filter(Boolean).slice(0, 3)
     if (!g.length) throw new Error('A IA não sugeriu ganchos. Tente de novo.'); return { ganchos: g }

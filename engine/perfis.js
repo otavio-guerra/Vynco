@@ -19,8 +19,7 @@ const vazio = id => ({
   marca: { cores: Object.fromEntries(CORES.map(c => [c, ''])), fontes: { titulo: '', texto: '' }, estilo: '', referencias: [], aplicarNoMotor: false, usarNoEstudio: true },
   analise: null, atualizado: null,
 })
-const ler = (p, d) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')) } catch { return d } }
-const gravar = (p, o) => { fs.mkdirSync(path.dirname(p), { recursive: true }); const tmp = p + '.tmp'; fs.writeFileSync(tmp, typeof o === 'string' ? o : JSON.stringify(o, null, 2), 'utf8'); fs.renameSync(tmp, p) }
+const { ler, gravar } = require('./json.js')
 const arquivo = id => path.join(DIR, id, 'perfil.json')
 const txt = (v, n = 300) => String(v ?? '').trim().slice(0, n)
 const lista_ = (v, n = 12, m = 60) => (Array.isArray(v) ? v : String(v || '').split(',')).map(x => txt(x, m)).filter(Boolean).slice(0, n)
@@ -110,10 +109,12 @@ Responda SOMENTE com um bloco JSON, sem texto antes ou depois, neste formato:
 {"resumo": "duas frases sobre a área e a proposta", "area": "", "publico": "", "objetivo": "", "tom": "", "temas": [""], "pilares": [{"tema": "", "por_que": "", "ideias": ["ideia de post 1", "ideia de post 2"]}], "cores": {"principal": "", "secundaria": "", "acento": "", "fundo": "", "texto": ""}, "fontes": {"titulo": "", "texto": ""}, "estilo_visual": "", "observacoes": [""]}`
 }
 // tira o JSON da resposta da IA (o último bloco {...} que for válido)
+// o começo do perfil.md, para as perguntas que rodam fora da pasta do Vynco (a IA não abre o arquivo)
+const resumoSalvo = () => { try { return fs.readFileSync(RESUMO, 'utf8').slice(0, 4000) } catch { return '' } }
 function extrairJSON(texto) {
   const blocos = [...String(texto).matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].map(m => m[1])
   for (const b of [...blocos.reverse(), String(texto).slice(String(texto).indexOf('{'), String(texto).lastIndexOf('}') + 1)]) { try { const j = JSON.parse(b); if (j && typeof j === 'object') return j } catch { } }
-  throw new Error('A IA não devolveu a análise no formato esperado. Tente de novo.')
+  throw new Error('A IA não respondeu no formato esperado. Tente de novo.')
 }
 let ANALISE = null
 function analisar(id, agente, perguntar, sobre) {
@@ -129,4 +130,4 @@ function analisar(id, agente, perguntar, sobre) {
 }
 const estadoAnalise = () => ANALISE && { id: ANALISE.id, agente: ANALISE.agente, estado: ANALISE.estado, erro: ANALISE.erro, resultado: ANALISE.resultado, inicio: ANALISE.inicio }
 
-module.exports = { carregar, salvar, lista, ativoId, definirAtivo, resumo, analisar, estadoAnalise, extrairJSON, CORES }
+module.exports = { carregar, salvar, lista, ativoId, definirAtivo, resumo, analisar, estadoAnalise, extrairJSON, resumoSalvo, CORES }

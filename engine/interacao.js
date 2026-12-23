@@ -3,13 +3,12 @@
 // - o registro do dia (quantos comentários você fez, a meta e a sequência de dias) é anotado por você;
 // - as ideias de comentário vêm da sua IA a partir do seu perfil, sem inventar fatos, números ou falas;
 // - as buscas abrem a busca de publicações do próprio LinkedIn. Curtir e comentar é sempre com você.
-const fs = require('fs')
 const path = require('path')
 const C = require('./config.js')
 const PERFIS = require('./perfis.js')
 
 const arq = id => path.join(C.ws('perfis'), id, 'interacao.json')
-const ler = (p, d) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')) } catch { return d } }
+const { ler, gravar: gravarJSON } = require('./json.js')
 const txt = (v, n = 300) => String(v ?? '').trim().slice(0, n)
 const dia = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const PADRAO = { meta: 3, dias: {}, ideias: [], buscas: [], ideiasEm: null }
@@ -19,7 +18,7 @@ function gravar(id, d) {
   // guarda só os últimos 90 dias do registro
   const corte = dia(new Date(Date.now() - 90 * 864e5))
   d.dias = Object.fromEntries(Object.entries(d.dias || {}).filter(([k]) => k >= corte))
-  fs.mkdirSync(path.dirname(arq(id)), { recursive: true }); fs.writeFileSync(arq(id), JSON.stringify(d, null, 2), 'utf8')
+  gravarJSON(arq(id), d)
   return d
 }
 // dias seguidos com pelo menos um comentário (se hoje ainda está zerado, conta a partir de ontem)

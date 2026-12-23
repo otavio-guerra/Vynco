@@ -17,8 +17,7 @@ const VALIDADE = 28 * 60 * 1000   // os links do provedor vencem em 30 min: depo
 const VALIDADE_VIDEO = 60 * 60 * 1000   // vídeo demora mais para ficar pronto (o link vence 30 min depois de pronto)
 const PADRAO = { limiteMensal: 30, orcamentoMensal: 10 }
 
-const ler = (p, d) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')) } catch { return d } }
-const gravar = (p, o) => { fs.mkdirSync(DIR, { recursive: true }); const tmp = p + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(o, null, 2), 'utf8'); fs.renameSync(tmp, p) }
+const { ler, gravar } = require('../json.js')
 const mes = (t = Date.now()) => new Date(t).toISOString().slice(0, 7)
 const config = () => ({ ...PADRAO, ...(C.load().imagens || {}) })
 const chave = id => S.get(`imagem.${id}.chave`)

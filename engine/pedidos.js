@@ -17,8 +17,7 @@ const IMAGEM = require('./imagem/index.js')
 const M = require('./midia.js')
 
 const ARQ = () => C.ws('pedidos', 'pedidos.json'), REP = () => C.ws('pedidos', 'repeticoes.json')
-const ler = (p, d) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')) } catch { return d } }
-const gravar = (p, o) => { fs.mkdirSync(path.dirname(p), { recursive: true }); const t = p + '.tmp'; fs.writeFileSync(t, JSON.stringify(o, null, 2), 'utf8'); fs.renameSync(t, p) }
+const { ler, gravar } = require('./json.js')
 const txt = (v, n = 300) => String(v ?? '').trim().slice(0, n)
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5)
 const dia = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`

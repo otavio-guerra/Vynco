@@ -222,7 +222,7 @@ document.addEventListener('submit', async e => {
   if (await anotarConv({ acao: 'add', quem, sugestao: CV_SUG?.sugestao || '', nota: CV_SUG?.nota ?? null })) { CV_SUG = null; Som.tique(); pill('Convite anotado', 'Marque "Aceitou" quando a pessoa aceitar.', 'var(--green)'); desenharConvites() }
 })
 document.addEventListener('click', async e => {
-  const est = e.target.closest('[data-cv-est]'), fora = e.target.closest('[data-cv-fora]'), csv = e.target.closest('[data-cv-csv]'), anota = e.target.closest('[data-rd-anota]')
+  const fora = e.target.closest('[data-cv-fora]'), csv = e.target.closest('[data-cv-csv]'), anota = e.target.closest('[data-rd-anota]')
   const mv = e.target.closest('[data-cv-mover]'); if (mv) { Som.tique(); return anotarConv({ acao: 'estado', id: mv.closest('[data-cv]').dataset.cv, estado: mv.dataset.cvMover }) }
   const mc = e.target.closest('[data-cd-mover]'); if (mc) { Som.tique(); return anotarCand({ acao: 'estado', id: mc.closest('[data-cd]').dataset.cd, estado: mc.dataset.cdMover }) }
   if (fora) { const li = fora.closest('[data-cv]'); return apagarComDesfazer(li, 'Convite apagado', () => anotarConv({ acao: 'remover', id: li.dataset.cv })) }
@@ -283,7 +283,7 @@ function desenharBuscasVagas() {
 const CD_EST = [['salva', 'Salva'], ['enviada', 'Enviada'], ['entrevista', 'Entrevista'], ['proposta', 'Proposta'], ['recusada', 'Recusada'], ['sem-resposta', 'Sem resposta'], ['desisti', 'Desisti']]
 function desenharCandidaturas() {
   const box = $('[data-vg-cand]'); if (!box || !RD) return
-  const l = RD.candidaturas || [], n = e => l.filter(c => c.estado === e).length
+  const l = RD.candidaturas || []
   const respondidas = l.filter(c => ['entrevista', 'proposta', 'recusada'].includes(c.estado)).length
   const paradas = l.filter(c => c.estado === 'enviada' && diasDesde(c.quando) >= 10)
   const quandoTxt = d => d < 1 ? 'hoje' : d === 1 ? 'ontem' : 'há ' + d + ' dias'
@@ -307,7 +307,7 @@ document.addEventListener('submit', async e => {
   if (await anotarCand({ acao: 'add', vaga: e.target.vaga.value.trim(), empresa: e.target.empresa.value.trim() })) { Som.tique(); pill('Candidatura anotada', 'Atualize a situação quando tiver resposta.', 'var(--green)') }
 })
 document.addEventListener('click', async e => {
-  const est = e.target.closest('[data-cd-est]'), fora = e.target.closest('[data-cd-fora]'), csv = e.target.closest('[data-cd-csv]'), anota = e.target.closest('[data-vg-anota]')
+  const fora = e.target.closest('[data-cd-fora]'), csv = e.target.closest('[data-cd-csv]'), anota = e.target.closest('[data-vg-anota]')
   const sv = e.target.closest('[data-vg-salvar]'); if (sv) { const v = RD.rede.vagas[+sv.dataset.vgSalvar]; if (await anotarCand({ acao: 'add', estado: 'salva', vaga: v.titulo, empresa: v.empresa || '', link: v.link || '' })) { Som.tique(); pill('Vaga salva', 'Ela está em "Salvas", nas suas candidaturas.', 'var(--green)'); sv.outerHTML = '<span class="rd-ok ok">salva</span>' } return }
   const dc = e.target.closest('[data-vg-desc]'); if (dc) { const k = chaveVaga(RD.rede.vagas[+dc.dataset.vgDesc]), l = VG_DESC(), sai = !l.includes(k); store.set('vgDesc', JSON.stringify(sai ? [...l, k].slice(-300) : l.filter(x => x !== k))); Som.tique(); if (sai) pill('Vaga descartada', 'Ela não aparece mais, nem nas próximas buscas.', 'var(--amber)', { rotulo: 'Desfazer', fn: () => { store.set('vgDesc', JSON.stringify(VG_DESC().filter(x => x !== k))); desenharRede() } }); return desenharRede() }
   const vsel = e.target.closest('[data-vg-sel]'); if (vsel) { VG_SEL = +vsel.dataset.vgSel; Som.tique(); desenharRede(); return $(`[data-vg-sel="${VG_SEL}"]`)?.focus() }

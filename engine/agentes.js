@@ -60,7 +60,7 @@ function console_(titulo, bin, args) {
 }
 // abre um link no navegador padrão (ou um arquivo no programa padrão) sem passar pelo shell: nada no endereço vira comando
 const abrirUrl = u => spawn(IS_WIN ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open', [u], { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref()
-const lerJSON = (p, d = null) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')) } catch { return d } }
+const { ler: lerJSON } = require('./json.js')
 const lerTexto = t => { try { return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)) } catch { return null } }
 const escrever = (p, s) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s, 'utf8') }
 const fundir = (p, patch) => { const cur = lerJSON(p, {}); const deep = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = v && typeof v === 'object' && !Array.isArray(v) ? deep(a[k] || {}, v) : v; return o }; escrever(p, JSON.stringify(deep(cur, patch), null, 2) + '\n') }
@@ -276,7 +276,6 @@ async function instalar(a, job) {
 const ROTINAS = { 'daily-ui': { titulo: 'Gerar o Daily UI de hoje', prompt: 'prompts/daily-ui.md' }, 'pauta-noticias': { titulo: 'Montar os carrosséis de notícias', prompt: 'prompts/pauta-noticias.md' } }
 const skillsFonte = () => { try { return fs.readdirSync(path.join(FONTE, 'skills')).filter(n => fs.existsSync(path.join(FONTE, 'skills', n, 'SKILL.md'))) } catch { return [] } }
 function copiarPasta(de, para) { fs.mkdirSync(para, { recursive: true }); for (const f of fs.readdirSync(de, { withFileTypes: true })) { const a = path.join(de, f.name), b = path.join(para, f.name); f.isDirectory() ? copiarPasta(a, b) : fs.copyFileSync(a, b) } }
-const descricao = arq => (fs.readFileSync(path.join(ROOT, arq), 'utf8').split('\n')[0] || '').replace(/^Você vai /, '').slice(0, 120)
 
 let SYNC = null
 // os arquivos que cada IA lê dentro do Vynco (regras, skills, prompts e trava); servem à sincronização e ao restaurar
