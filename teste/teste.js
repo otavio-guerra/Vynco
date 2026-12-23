@@ -12,7 +12,7 @@ const http = require('http')
 const { spawn, spawnSync } = require('child_process')
 
 const RAIZ = path.join(__dirname, '..'), PUB = path.join(RAIZ, 'app', 'public')
-const FRENTE = ['gif.js', 'app.js', 'demo.js', 'conteudo.js', 'rede.js', 'inicio.js', 'telas.js', 'fx.js', 'controles.js']
+const FRENTE = ['gif.js', 'animacoes.js', 'app.js', 'demo.js', 'conteudo.js', 'rede.js', 'inicio.js', 'telas.js', 'fx.js', 'controles.js']
 const TELAS = ['inicio', 'fila', 'calendario', 'biblioteca', 'rotinas', 'perfil', 'conexoes', 'vagas', 'ajustes']
 let falhas = 0, avisos = 0
 const ok = t => console.log('  ok   ' + t), erro = t => { falhas++; console.log('  ERRO ' + t) }, aviso = t => { avisos++; console.log('  aviso ' + t) }

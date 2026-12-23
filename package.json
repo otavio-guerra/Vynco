@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node app/server.js",
+    "dev": "node app/desktop/dev.js",
     "teste": "node teste/teste.js",
     "painel": "node app/server.js",
     "serie": "node engine/series/gen.js && node engine/exportar-png.js series",

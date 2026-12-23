@@ -20,7 +20,7 @@ const TRAVA_TXT = 'não pode publicar nem ler o cofre; o código que escreve rod
 
 // ---------------------------------------------------------------- achar e rodar a linha de comando de cada agente
 // ferramentas que vieram DENTRO do instalador (app/desktop/ferramentas.js) e as IAs que o Vynco instalou com o npm dele
-const PACOTE = path.join(ROOT, 'ferramentas')
+const PACOTE = process.env.VYNCO_FERRAMENTAS || path.join(ROOT, 'ferramentas')   // no app instalado, a pasta de recursos (app/desktop/backend.js)
 const NPM_VYNCO = () => C.ws('.ferramentas', 'npm-global')
 const PASTAS = () => [path.join(PACOTE, 'opencode'), NPM_VYNCO()].concat((process.env.PATH || '').split(path.delimiter)).concat([
   path.join(HOME, '.local', 'bin'),
@@ -279,6 +279,21 @@ function copiarPasta(de, para) { fs.mkdirSync(para, { recursive: true }); for (c
 const descricao = arq => (fs.readFileSync(path.join(ROOT, arq), 'utf8').split('\n')[0] || '').replace(/^Você vai /, '').slice(0, 120)
 
 let SYNC = null
+// os arquivos que cada IA lê dentro do Vynco (regras, skills, prompts e trava); servem à sincronização e ao restaurar
+function escreverInstrucoes(a) { escrever(path.join(ROOT, a.instrucoes), `<!-- gerado pelo Vynco a partir de agent/AGENTS.md: edite lá e sincronize de novo -->\n${fs.readFileSync(path.join(FONTE, 'AGENTS.md'), 'utf8')}`) }
+function copiarSkills(a, skills) { for (const dir of a.skills) for (const n of skills) copiarPasta(path.join(FONTE, 'skills', n), path.join(ROOT, dir, n)) }
+function copiarPrompts(a, rot) {
+  for (const [rid, r] of rot) {
+    const { arq, fmt } = a.prompts('vynco-' + rid), corpo = fs.readFileSync(path.join(ROOT, r.prompt), 'utf8')
+    escrever(arq, fmt === 'toml' ? `description = ${JSON.stringify(r.titulo)}\nprompt = """\n${corpo.replace(/"""/g, '\\"\\"\\"')}\n"""\n` : `---\ndescription: ${r.titulo}\n---\n\n${corpo}`)
+  }
+}
+// instalar ou atualizar o Vynco troca a pasta do app e apaga esses arquivos (a trava inclusive): o servidor refaz tudo ao abrir
+function restaurar(id, desigma, comPlugins) {
+  const a = AGENTES[id]; if (!a) return
+  escreverInstrucoes(a); copiarSkills(a, skillsFonte()); copiarPrompts(a, Object.entries(ROTINAS)); a.trava()
+  if (comPlugins && desigma && desigma.mcpOk) Promise.resolve().then(() => a.plugins(desigma, achar(a.bin))).catch(() => {})
+}
 function sincronizar(id, desigma, { reserva = false } = {}) {
   const a = AGENTES[id]; if (!a) throw new Error('agente desconhecido')
   if (SYNC && !SYNC.fim) throw new Error('A sincronização já está rodando.')
@@ -310,21 +325,14 @@ function sincronizar(id, desigma, { reserva = false } = {}) {
       return { detalhe: c.conta }
     }) === 'falhou') { passos.filter(p => p.estado === 'espera').forEach(p => (p.estado = 'pulado')); S.fim = Date.now(); return }
 
-    await passo('instrucoes', () => {
-      const base = fs.readFileSync(path.join(FONTE, 'AGENTS.md'), 'utf8')
-      escrever(path.join(ROOT, a.instrucoes), `<!-- gerado pelo Vynco a partir de agent/AGENTS.md: edite lá e sincronize de novo -->\n${base}`)
-      return { detalhe: a.instrucoes }
-    })
+    await passo('instrucoes', () => { escreverInstrucoes(a); return { detalhe: a.instrucoes } })
     await passo('skills', () => {
-      for (const dir of a.skills) for (const n of skills) copiarPasta(path.join(FONTE, 'skills', n), path.join(ROOT, dir, n))
+      copiarSkills(a, skills)
       S.resumo.skills = skills.length
       return { detalhe: skills.join(', ') }
     })
     await passo('prompts', () => {
-      for (const [rid, r] of rot) {
-        const { arq, fmt } = a.prompts('vynco-' + rid), corpo = fs.readFileSync(path.join(ROOT, r.prompt), 'utf8')
-        escrever(arq, fmt === 'toml' ? `description = ${JSON.stringify(r.titulo)}\nprompt = """\n${corpo.replace(/"""/g, '\\"\\"\\"')}\n"""\n` : `---\ndescription: ${r.titulo}\n---\n\n${corpo}`)
-      }
+      copiarPrompts(a, rot)
       S.resumo.prompts = rot.length
       return { detalhe: rot.map(([rid]) => '/vynco-' + rid).join(', ') }
     })
@@ -498,4 +506,4 @@ function executar(id, arq) {
   return p
 }
 
-module.exports = { testar, BARATO, nomeBarato, lerUso, executar, ESCOLHA, ESFORCOS, modelosDe, salvarEscolha, escolhaPub, AGENTES, ROTINAS, lista, status, login, job, cancelar, enviarCodigo, sincronizar, estadoSync, cancelarSync, rotina, agendamento, achar, abrirUrl, perguntar }
+module.exports = { restaurar, testar, BARATO, nomeBarato, lerUso, executar, ESCOLHA, ESFORCOS, modelosDe, salvarEscolha, escolhaPub, AGENTES, ROTINAS, lista, status, login, job, cancelar, enviarCodigo, sincronizar, estadoSync, cancelarSync, rotina, agendamento, achar, abrirUrl, perguntar }

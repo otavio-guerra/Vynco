@@ -19,6 +19,7 @@
   </div>
   <div class="pill-zone" aria-live="polite"><div class="pill" id="pill" hidden><span class="dot"></span><span><b id="pill-t"></b><small id="pill-s"></small></span><button class="link pill-a" id="pill-a" type="button" hidden></button></div></div>
   <div class="bar-r">
+    <button class="ia-btn" id="ia-btn" type="button" data-gv-abrir hidden aria-controls="gaveta" aria-expanded="false" title="Sua IA (tecla I)"><span aria-hidden="true">✦</span>Sua IA<span class="ia-n" data-gv-n hidden></span></button>
     <div class="conta" id="conta">
       <button class="conns" id="conns" hidden aria-label="Sua conta: perfil, conexões e ajustes" aria-haspopup="menu" aria-expanded="false"></button>
       <div class="conta-menu" id="conta-menu" role="menu" hidden></div>
@@ -26,6 +27,19 @@
   </div>
 </header>
 <div class="avisos" id="avisos" aria-live="polite"></div>
+<div class="gv-fundo" id="gv-fundo" data-gv-x hidden></div>
+<aside class="gaveta" id="gaveta" aria-labelledby="gv-t" hidden>
+  <header class="gv-h">
+    <div><p class="gv-k">✦ SUA IA</p><h2 id="gv-t">Como posso ajudar?</h2><p class="gv-s">Você confere o plano e o gasto antes. Nada vai ao ar sem a sua aprovação.</p></div>
+    <button class="gv-x" type="button" data-gv-x aria-label="Fechar a Sua IA"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  </header>
+  <div class="gv-corpo">
+    <section class="ed-ia gv-ctx" data-ed-ia data-gv-editor hidden aria-label="Ajustar este texto"><p class="cm-k">Ajustar este texto</p><p class="gv-s">O texto novo entra no editor, com Desfazer. Salvar continua com você.</p><div class="chips"><button type="button" data-ed-aj="curto">Mais curto</button><button type="button" data-ed-aj="pessoal">Mais pessoal</button><button type="button" data-ed-aj="claro">Mais claro</button><button type="button" data-ed-aj="estrutura">Outra estrutura</button><button type="button" data-ed-aj="ganchos">3 ganchos</button></div><div data-ed-ia-res></div></section>
+    <section class="gv-viu" data-gv-viu aria-label="O que eu vi agora"></section>
+    <section class="gv-ideias" data-gv-ideias aria-label="Ideias para você hoje"></section>
+    <section class="ped" data-ini-pedir aria-label="Peça à sua IA"></section>
+  </div>
+</aside>
 
 <aside class="lado" id="lado" hidden aria-label="Menu">
   <nav id="nav" aria-label="Seções">
@@ -143,15 +157,18 @@
   <section class="scene view" data-scene="inicio" hidden>
     <div class="view-head ini-head" data-in>
       <div><h1 data-ini-t>Olá.</h1><p class="sub" data-ini-s>Carregando…</p></div>
+      <button class="btn accent ini-ia" type="button" data-gv-abrir>✦ Peça à sua IA</button>
     </div>
+    <p class="ini-ia-fez" data-ini-ia-fez hidden></p>
     <div class="ini-cta-z" data-ini-cta></div>
-    <section class="ped glass" data-in data-ini-pedir aria-label="Peça à sua IA"></section>
-    <section class="ini-hero glass" data-in data-ini-hero hidden></section>
-    <div class="ini-resumo" data-in data-ini-resumo></div>
+    <section class="ini-hero glass" data-ini-hero hidden></section>
+    <div class="ini-kpis" data-in data-ini-resumo></div>
     <div class="ini-grid" data-in>
       <section class="ini-feed" aria-label="O que vai ao ar">
-        <header class="ini-h"><h2 data-ini-feed-t>Vai ao ar</h2><button class="link" type="button" data-view="calendario">Ver a agenda</button></header>
+        <header class="ini-h"><h2 data-ini-feed-t>Próximos</h2><button class="link" type="button" data-view="calendario">Ver a agenda</button></header>
         <div data-ini-feed></div>
+        <header class="ini-h"><h2>Seus últimos posts</h2><button class="link" type="button" data-ini-noar-ver>Anotar números</button></header>
+        <div data-ini-posts></div>
       </section>
       <aside class="ini-lado">
         <section class="glass ed-box ini-int" data-ini-interagir></section>
@@ -202,6 +219,7 @@
           <label class="ed-campo"><span>Título <small>só para você achar o post na fila</small></span><input data-ed-titulo maxlength="80" placeholder="Ex.: Antes e depois do app de agenda"></label>
           <label class="ed-campo"><span>Texto do post</span><textarea data-ed-texto rows="9" placeholder="Comece pelo gancho: só as primeiras linhas aparecem antes do “…ver mais”."></textarea></label>
           <div class="ed-meta"><span data-ed-conta>0 de 3.000</span><span data-ed-dica></span></div>
+          <button class="link ed-ia-abrir" type="button" data-gv-abrir>✦ Ajustar com a IA <small>mais curto, mais pessoal, 3 ganchos…</small></button>
           <p class="ed-perfil" data-ed-perfil hidden></p>
         </section>
         <section class="glass ed-box">
@@ -465,7 +483,7 @@
 <dialog id="atalhos"><div class="glass sheet">
   <header class="ed-box-h"><h3>Atalhos de teclado</h3><button class="btn sm" type="button" data-close>Fechar <kbd>Esc</kbd></button></header>
   <dl class="atalhos">
-    <dt>Em qualquer tela</dt><dd><span><kbd>?</kbd> esta lista</span><span><kbd>Esc</kbd> volta ou fecha</span></dd>
+    <dt>Em qualquer tela</dt><dd><span><kbd>?</kbd> esta lista</span><span><kbd>Esc</kbd> volta ou fecha</span><span><kbd>I</kbd> abre a Sua IA</span></dd>
     <dt>Revisar</dt><dd><span><kbd>A</kbd> aprova ou desfaz</span><span><kbd>P</kbd> publica agora</span><span><kbd>←</kbd> <kbd>→</kbd> anda pelos posts</span></dd>
     <dt>Agenda</dt><dd><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> anda pelos dias</span><span><kbd>Enter</kbd> abre o dia</span></dd>
     <dt>Editor e Estratégia</dt><dd><span><kbd>Ctrl</kbd> <kbd>S</kbd> salva</span></dd>
@@ -515,6 +533,7 @@
   <div class="f-act"><button class="btn" type="button" data-close>Fechar</button><button class="btn accent" type="button" data-es-ir>Gerar</button></div>
 </div></dialog>
 <script src="gif.js"></script>
+<script src="animacoes.js"></script>
 <script src="app.js"></script>
 <script src="demo.js"></script>
 <script src="conteudo.js"></script>

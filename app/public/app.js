@@ -50,6 +50,8 @@ function wire(f, o = {}) {
 // ---------------------------------------------------------------- demonstração (site estático, sem o servidor local)
 const DEMO = TOKEN === '__' + 'TOKEN__'
 const arquivo = p => DEMO ? p : `/files/${encodeURI(String(p).replace(/\\/g, '/'))}`
+// imagem do post que não existe (não foi gerada ou foi apagada): um aviso no lugar do ícone quebrado
+document.addEventListener('error', e => { const im = e.target; if (im.tagName !== 'IMG' || !im.src.includes('/files/') || im.dataset.falta) return; im.dataset.falta = '1'; const s = document.createElement('span'); s.className = 'img-falta'; s.textContent = 'Imagem não encontrada. Peça para refazer ou abra o arquivo.'; im.replaceWith(s) }, true)
 // os dados e as respostas da demonstração ficam em demo.js
 async function api(path, data) {
   if (DEMO) return apiDemo(path, data)
@@ -147,6 +149,7 @@ function cena(nome, { som = true } = {}) {
     prox.hidden = false; void prox.offsetWidth; prox.classList.add('on'); scrollTo({ top: 0 })
     const ob = ONB.indexOf(nome), naEntrada = ob >= 0 && !voltarPara
     $('#stepper').hidden = !(ob > 0 && naEntrada)
+    $('#ia-btn').hidden = ob >= 0 && naEntrada; if (ob >= 0 && naEntrada) fecharIA()
     $$('#stepper li').forEach(li => { const i = ONB.indexOf(li.dataset.s); li.classList.toggle('on', i === ob); li.classList.toggle('done', i < ob) })
     $('#lado').hidden = naEntrada; document.body.classList.toggle('com-lado', !naEntrada); $('#conns').hidden = naEntrada
     $('#back').hidden = !(ob > 0 || voltarPara)

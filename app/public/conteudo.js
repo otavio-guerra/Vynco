@@ -100,7 +100,7 @@ function detalhe() {
     ${i.agendado && !i.published ? `<div class="fp-ag${i.approved ? '' : ' warn'}"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>${i.approved ? 'Sai sozinho' : 'Agendado, mas só sai se você aprovar'} · <b>${quandoCurto(i.agendado)}</b></span></div>` : ''}
     <div class="fp-actions">${acoes}${i.file && (!i.pasta || ST?.desktop) ? `<a class="link" href="${arquivo(i.file)}" target="_blank" rel="noopener">${i.pasta ? 'Abrir a pasta' : 'Abrir o arquivo'}</a>` : ''}</div>
     ${AG_AB && !i.published && !i.rascunho ? `<div class="fp-agform">${(() => { const q = i.agendado ? new Date(i.agendado) : proximoLivre(); return `<label><span>Dia</span><input type="date" data-ag-dia value="${ymd(q)}" min="${hoje0()}"></label><label><span>Hora</span><input type="time" data-ag-hora value="${hhmm(q)}"></label>` })()}<button class="btn sm accent" data-q="ag-salvar">${i.approved ? 'Agendar' : 'Aprovar e agendar'}</button>${i.agendado ? '<button class="link soft" data-q="ag-tirar">Tirar da agenda</button>' : ''}<p class="fine">Sugestão: o próximo dia útil livre, no horário que você costuma usar. O Vynco publica no horário enquanto estiver aberto; se estiver fechado, publica assim que você abrir. <button class="link" data-q="ag-ver">Ver na Agenda</button></p></div>` : ''}
-    ${dobra(i.caption)}
+    ${dobra(i.caption)}${(() => { const p = typeof PED !== 'undefined' && PED?.pedidos?.find(x => x.post && x.post.kind === i.kind && x.post.id === i.id); return p?.porque ? `<p class="pd-porque rv-porque"><b>Por que a IA fez assim</b> ${esc(p.porque)}</p>` : '' })()}
     <p class="fp-note${passou ? ' bad' : ''}">${passou ? `O texto tem ${chars.toLocaleString('pt-BR')} caracteres: o LinkedIn aceita até ${LIMITE.toLocaleString('pt-BR')}. Encurte a legenda para publicar.` : `${chars.toLocaleString('pt-BR')} de ${LIMITE.toLocaleString('pt-BR')} caracteres`}${!i.published && !l.connected ? ' · Conecte o LinkedIn em Ajustes para publicar.' : l.connected && !i.published ? ` · sai como ${esc(l.name || '')}` : ''}</p>`
 }
 async function acao(q) {
@@ -344,6 +344,22 @@ function guardarAoSair() {
   salvarEd({ quieto: true }).then(() => pill(era ? 'Rascunho salvo' : 'Mudanças salvas', era ? 'Está na fila, em Rascunhos.' : 'Continua na fila, esperando a sua aprovação.', 'var(--green)'))
 }
 $('[data-ed-texto]').addEventListener('input', e => { ED.legenda = e.target.value; edMudou() })
+// ajustar o texto com a IA: o texto novo entra no editor (com "Desfazer"); salvar continua com você
+const EST_NOME = { historia: 'história', contraria: 'opinião contrária', licao: 'lição', bastidor: 'bastidor', lista: 'lista', 'antes-depois': 'antes e depois', pergunta: 'pergunta', micro: 'curtinho' }
+function poeTexto(t) { const ta = $('[data-ed-texto]'); ta.value = t; ED.legenda = t; edMudou() }
+$('[data-ed-ia]').addEventListener('click', async e => {
+  const res = $('[data-ed-ia-res]'), b = e.target.closest('[data-ed-aj]')
+  const g = e.target.closest('[data-ed-gancho]')
+  if (g) { const ls = ED.legenda.split('\n'), i = ls.findIndex(l => l.trim()); ED.antes = ED.legenda; ls[i < 0 ? 0 : i] = g.dataset.edGancho; poeTexto(ls.join('\n')); res.innerHTML = '<button type="button" class="link soft" data-ed-desfazer>Desfazer</button>'; return }
+  if (e.target.closest('[data-ed-desfazer]')) { poeTexto(ED.antes); ED.antes = null; res.innerHTML = ''; return }
+  if (!b) return
+  const bs = $$('[data-ed-aj]'); bs.forEach(x => (x.disabled = true)); b.classList.add('on'); res.innerHTML = '<p class="fine"><span class="spin"></span> A sua IA está ajustando…</p>'
+  try {
+    const r = await api('/api/ia/ajustar', { texto: ED.legenda, acao: b.dataset.edAj })
+    if (r.ganchos) res.innerHTML = `<p class="fine">Escolha um gancho para trocar a primeira linha:</p><div class="ed-ganchos">${r.ganchos.map(t => `<button type="button" data-ed-gancho="${esc(t)}">${esc(t)}</button>`).join('')}</div>`
+    else { ED.antes = ED.legenda; poeTexto(r.texto); Som.liga(); res.innerHTML = `<p class="fine">Pronto${r.estrutura ? `, agora como ${esc(EST_NOME[r.estrutura] || r.estrutura)}` : ''}. Confira antes de salvar. <button type="button" class="link soft" data-ed-desfazer>Desfazer</button></p>` }
+  } catch (err) { res.innerHTML = ''; falha(err) } finally { bs.forEach(x => (x.disabled = false)); b.classList.remove('on') }
+})
 $('[data-ed-titulo]').addEventListener('input', e => { ED.titulo = e.target.value; ED.sujo = true; desenharEditor() })
 $('[data-ed-artigo]').addEventListener('change', e => { ED.artigo = e.target.checked ? { url: $('[data-art-url]').value, titulo: $('[data-art-titulo]').value, descricao: $('[data-art-desc]').value } : null; edMudou(); if (e.target.checked) $('[data-art-url]').focus() })
 for (const [sel, k] of [['[data-art-url]', 'url'], ['[data-art-titulo]', 'titulo'], ['[data-art-desc]', 'descricao']]) $(sel).addEventListener('input', e => { if (ED.artigo) { ED.artigo[k] = e.target.value; edMudou() } })
@@ -378,8 +394,8 @@ $('[data-pk-ok]').addEventListener('click', () => { ED.midias.push(...PK_SEL.map
 
 // ---------------------------------------------------------------- estúdio de imagens (provedores em engine/imagem; hoje, Magnific)
 let IMG = null, ES = null, esTimer = null, esEstimarT = null
-const OP_TXT = { gerar: 'Gerar', melhorar: 'Melhorar', refinar: 'Refinar', video: 'Vídeo', animar: 'Animar', texto: 'Vídeo do texto', gifvideo: 'GIF', gifimagens: 'GIF' }
-const OPS = { imagem: [['gerar', 'Gerar'], ['melhorar', 'Melhorar'], ['refinar', 'Refinar']], video: [['animar', 'Animar uma imagem'], ['texto', 'Do texto']], gif: [['gifvideo', 'De um vídeo'], ['gifimagens', 'De imagens']] }
+const OP_TXT = { gerar: 'Gerar', melhorar: 'Melhorar', refinar: 'Refinar', video: 'Vídeo', animar: 'Animar', texto: 'Vídeo do texto', gifanim: 'GIF', gifvideo: 'GIF', gifimagens: 'GIF' }
+const OPS = { imagem: [['gerar', 'Gerar'], ['melhorar', 'Melhorar'], ['refinar', 'Refinar']], video: [['animar', 'Animar uma imagem'], ['texto', 'Do texto']], gif: [['gifanim', 'Animado'], ['gifvideo', 'De um vídeo'], ['gifimagens', 'De imagens']] }
 const modoDe = op => Object.keys(OPS).find(k => OPS[k].some(([v]) => v === op)) || 'imagem'
 const opServidor = op => modoDe(op) === 'video' ? 'video' : op
 const tipoArq = a => /\.mp4$/i.test(a) ? 'video' : /\.gif$/i.test(a) ? 'gif' : 'imagem'
@@ -394,10 +410,10 @@ async function abrirEstudio(o = {}) {
   try { IMG = await api('/api/imagem') } catch (e) { return falha(e) }
   if (!BIB.length) { try { BIB = (await api('/api/midia')).itens } catch { } }
   let marca = null; try { marca = (await api('/api/perfil')).perfil.marca } catch { }
-  ES = { op: o.op || 'gerar', origem: o.origem || null, contexto: o.contexto || (atual?.dataset.scene === 'editor' ? 'editor' : null), jobs: [], descartados: new Set(), marca, gifImgs: [], gifs: [], gifProg: null,
+  ES = { op: o.op || 'gerar', origem: o.origem || null, contexto: o.contexto || (atual?.dataset.scene === 'editor' ? 'editor' : null), jobs: [], descartados: new Set(), marca, gifImgs: [], gifs: [], gifProg: null, anim: {},
     p: { prompt: o.prompt || '', aspect_ratio: 'social_post_4_5', resolution: '2k', model: 'realism', versoes: 2, scale_factor: '2x', optimized_for: 'standard', creativity: 0, resemblance: 0, hdr: 0, prompt_m: '', sharpen: 50, smart_grain: 7, ultra_detail: 30, usarMarca: !!(marca && marca.usarNoEstudio && temMarca(marca)),
       v_modelo: 'kling', v_duracao: '5', v_prop: 'widescreen_16_9', v_res: '720p', v_som: false, v_camera: false, v_negativo: '', v_cfg10: 5,
-      g_inicio: 0, g_duracao: 3, g_fps: '10', g_largura: '640', g_prop: 'original', g_vel: '1', g_cores: '256', g_pontilhar: true, g_repetir: true, g_seg: '1.5', g_trans: 'suave' } }
+      g_inicio: 0, g_duracao: 3, g_fps: '10', g_largura: '640', g_prop: 'original', g_vel: '1', g_cores: '256', g_pontilhar: true, g_repetir: true, g_seg: '1.5', g_trans: 'suave', a_modelo: 'frase', a_seg: '4' } }
   desenharEstudio(); $('#estudio').showModal(); estimarEs()
 }
 const imagensBib = () => BIB.filter(m => ['imagem', 'gif'].includes(m.tipo))
@@ -406,9 +422,13 @@ const deslize = (k, rot, min, max, dica, suf = '') => `<label class="es-sl"><spa
 const chipsEs = (k, rot, opcoes, dica = '') => `<div class="es-linha"><span>${rot}${dica ? ` <small>${dica}</small>` : ''}</span><div class="chips">${opcoes.map(([v, t, extra = '']) => `<button type="button" data-es-chip="${k}" data-v="${v}" class="${String(ES.p[k]) === String(v) ? 'on' : ''}" ${extra}>${t}</button>`).join('')}</div></div>`
 const chaveEs = (k, rot, dica) => `<label class="ed-switch"><input type="checkbox" data-es-sw="${k}"${ES.p[k] ? ' checked' : ''}><span><b>${rot}</b><small>${dica}</small></span></label>`
 const modeloVideo = () => prov().recursos.video.modelos.find(m => m.id === ES.p.v_modelo) || prov().recursos.video.modelos[0]
-const quadrosGif = () => ES.op === 'gifvideo' ? GIF.contar.video({ duracao: +ES.p.g_duracao, fps: +ES.p.g_fps }) : GIF.contar.imagens(ES.gifImgs.length, { transicao: ES.p.g_trans })
+// modelo animado: os textos de cada modelo ficam guardados enquanto o Estúdio está aberto
+const animDados = () => (ES.anim[ES.p.a_modelo] ||= ANIM.exemplo(ES.p.a_modelo))
+const propAnim = () => ['1:1', '4:5', '16:9'].includes(ES.p.g_prop) ? ES.p.g_prop : '1:1'
+const quadrosGif = () => ES.op === 'gifanim' ? GIF.contar.cena({ segundos: +ES.p.a_seg, fps: 12 }) : ES.op === 'gifvideo' ? GIF.contar.video({ duracao: +ES.p.g_duracao, fps: +ES.p.g_fps }) : GIF.contar.imagens(ES.gifImgs.length, { transicao: ES.p.g_trans })
 function podeIr() {
   const p = prov(), op = ES.op, temTexto = ES.p.prompt.trim().length > 2
+  if (op === 'gifanim') return quadrosGif() <= 250 && !ES.gifProg
   if (op === 'gifvideo') return !!ES.origem && quadrosGif() <= 250 && !ES.gifProg
   if (op === 'gifimagens') return ES.gifImgs.length >= 2 && quadrosGif() <= 250 && !ES.gifProg
   if (!p.temChave) return false
@@ -460,6 +480,16 @@ function desenharEstudio() {
       <div class="es-sws">${m.audio ? chaveEs('v_som', 'Som gerado pela IA', 'efeitos e ambiente; no LinkedIn o vídeo começa sem som') : ''}${m.camera ? chaveEs('v_camera', 'Câmera parada', 'só o que está na cena se move') : ''}</div>
       ${m.negativo ? `${deslize('v_cfg10', 'Fidelidade ao texto', 0, 10, 'mais alto segue o texto à risca; mais baixo deixa a IA criar')}<label class="ed-campo"><span>Evitar <small>opcional</small></span><input data-es="v_negativo" maxlength="2500" value="${esc(ES.p.v_negativo)}" placeholder="Ex.: texto distorcido, mãos deformadas, tremor"></label>` : ''}
       <p class="fine">O vídeo pronto vai para a biblioteca, em MP4. O LinkedIn aceita vídeos de 3 s a 30 min.</p>`
+  } else if (op === 'gifanim') {
+    const M = ANIM.MODELOS, m = M[ES.p.a_modelo], d = animDados()
+    f = `<div class="es-linha"><span>Modelo <small>desenhado com as cores do seu perfil</small></span><div class="es-cards">${Object.entries(M).map(([id, x]) => `<button type="button" data-es-chip="a_modelo" data-v="${id}" class="es-card${id === ES.p.a_modelo ? ' on' : ''}"><b>${esc(x.nome)}</b><small>${esc(x.dica)}</small></button>`).join('')}</div></div>
+      <canvas class="es-anim-prev" data-es-anim-prev aria-label="Prévia do GIF"></canvas>
+      ${m.campos.map(([k, rot, , max, varias]) => `<label class="ed-campo"><span>${esc(rot)}</span>${varias ? `<textarea data-es-anim="${k}" rows="4" maxlength="${max}">${esc(d[k] || '')}</textarea>` : `<input data-es-anim="${k}" maxlength="${max}" value="${esc(d[k] || '')}">`}</label>`).join('')}
+      ${chipsEs('a_seg', 'Duração', [['3', '3 s'], ['4', '4 s'], ['6', '6 s'], ['8', '8 s']])}
+      ${chipsEs('g_prop', 'Proporção', [['1:1', '1:1'], ['4:5', '4:5 · feed'], ['16:9', '16:9']])}
+      ${chipsEs('g_largura', 'Largura', [['480', '480'], ['640', '640'], ['800', '800'], ['1080', '1080']], 'pixels')}
+      ${chipsEs('g_cores', 'Cores', [['64', '64'], ['128', '128'], ['256', '256']], 'menos cores = arquivo menor')}
+      <p class="fine">Use só dados e frases seus. O Vynco não inventa números.</p>`
   } else if (op === 'gifvideo') {
     f = escolher() + (ES.origem ? `<video class="es-gif-prev" src="${arquivo(ES.origem.arquivo)}" muted playsinline controls preload="metadata" data-es-gif-v></video>
       <div class="fields two"><label><span>Começa em <small>segundos</small></span><input type="number" min="0" step="0.5" data-es="g_inicio" value="${ES.p.g_inicio}"></label><label><span>Ou</span><button type="button" class="btn sm" data-es-aqui>Usar o ponto do vídeo</button></label></div>` : '')
@@ -481,6 +511,7 @@ function desenharEstudio() {
       <div class="es-sws">${chaveEs('g_pontilhar', 'Pontilhado', 'suaviza degradês com poucas cores')}${chaveEs('g_repetir', 'Repetir sempre', 'o GIF volta ao começo sem parar')}</div>`
   }
   $('[data-es-form]').innerHTML = f
+  if (op === 'gifanim') animarPrevia()
   const ir = $('[data-es-ir]'); ir.disabled = !podeIr(); ir.textContent = rotuloIr()
   desenharResultados()
 }
@@ -541,14 +572,29 @@ function acompanharEs() {
     } catch { acompanharEs() }
   }, DEMO ? 700 : 2000)
 }
+// prévia ao vivo do modelo animado (o mesmo desenho que vira GIF); para sozinha quando o canvas sai da tela
+function animarPrevia() {
+  const cv = $('[data-es-anim-prev]'); if (!cv) return
+  const w = 480, h = Math.round(w / { '1:1': 1, '4:5': 0.8, '16:9': 16 / 9 }[propAnim()]); cv.width = w; cv.height = h
+  const ctx = cv.getContext('2d'), t0 = performance.now()
+  const quadro = agora => {
+    if (!cv.isConnected || !ES || ES.op !== 'gifanim' || !$('#estudio').open) return
+    const dur = +ES.p.a_seg * 1000, t = ((agora - t0) % dur) / dur
+    ctx.save(); ANIM.MODELOS[ES.p.a_modelo].desenhar(ctx, w, h, t, animDados(), ANIM.tema(ES.marca)); ctx.restore()
+    requestAnimationFrame(quadro)
+  }
+  requestAnimationFrame(quadro)
+}
 async function fazerGif() {
   const p = ES.p, prog = (k, t) => { ES.gifProg = { k, t }; desenharResultados() }
   const o = { cores: +p.g_cores, pontilhar: !!p.g_pontilhar, repetir: !!p.g_repetir, largura: +p.g_largura, proporcao: p.g_prop, progresso: prog }
   ES.gifProg = { k: 0, t: 'Começando…' }; $('[data-es-ir]').disabled = true; $('[data-es-ir]').textContent = rotuloIr(); desenharResultados()
   try {
-    const r = ES.op === 'gifvideo' ? await GIF.deVideo(arquivo(ES.origem.arquivo), { ...o, inicio: +p.g_inicio || 0, duracao: +p.g_duracao, fps: +p.g_fps, velocidade: +p.g_vel })
+    const id = ES.p.a_modelo, dados = { ...animDados() }, T = ANIM.tema(ES.marca)
+    const r = ES.op === 'gifanim' ? await GIF.deCena((ctx, w, h, t) => ANIM.MODELOS[id].desenhar(ctx, w, h, t, dados, T), { ...o, proporcao: propAnim(), segundos: +p.a_seg, fps: 12 })
+      : ES.op === 'gifvideo' ? await GIF.deVideo(arquivo(ES.origem.arquivo), { ...o, inicio: +p.g_inicio || 0, duracao: +p.g_duracao, fps: +p.g_fps, velocidade: +p.g_vel })
       : await GIF.deImagens(ES.gifImgs.map(a => arquivo(a)), { ...o, segundos: +p.g_seg, transicao: p.g_trans })
-    const nome = (ES.op === 'gifvideo' ? (ES.origem.nome || 'video').replace(/\.[^.]+$/, '') : 'sequencia') + '.gif'
+    const nome = ES.op === 'gifanim' ? `animado-${id}.gif` : (ES.op === 'gifvideo' ? (ES.origem.nome || 'video').replace(/\.[^.]+$/, '') : 'sequencia') + '.gif'
     let m
     if (DEMO) { m = { arquivo: URL.createObjectURL(r.blob), nome, tipo: 'gif', bytes: r.blob.size, largura: r.w, altura: r.h, quadros: r.quadros, criado: Date.now(), origem: 'envio', alt: '', avisos: [], apagavel: true }; D.midia.unshift(m) }
     else { const res = await fetch('/api/midia/upload?nome=' + encodeURIComponent(nome), { method: 'POST', headers: { 'X-Engine-Token': TOKEN }, body: r.blob }); m = await res.json(); if (!res.ok) throw new Error(m.erro || 'Não consegui guardar o GIF.') }
@@ -585,6 +631,7 @@ $('[data-es-form]').addEventListener('click', e => {
   if (e.target.closest('[data-es-trocar]')) { ES.origem = null; return atualizaEs() }
 })
 $('[data-es-form]').addEventListener('input', e => {
+  const a = e.target.dataset.esAnim; if (a) { animDados()[a] = e.target.value; return }   // a prévia lê a cada quadro
   const k = e.target.dataset.es; if (!k) return
   ES.p[k] = e.target.value
   const v = $(`[data-es-v="${k}"]`); if (v) v.textContent = e.target.value + (e.target.dataset.suf || '')

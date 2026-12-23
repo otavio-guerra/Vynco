@@ -67,24 +67,28 @@
     // amostras de todos os quadros para a paleta
     const hist = new Uint32Array(32768), passo = Math.max(1, Math.floor((w * h) / 40000))
     for (const q of quadros) for (let i = 0; i < w * h; i += passo) { const o = i * 4; hist[((q.dados[o] >> 3) << 10) | ((q.dados[o + 1] >> 3) << 5) | (q.dados[o + 2] >> 3)]++ }
-    const pal = paleta(hist, cores), achar = mapa(pal)
-    let bits = 1; while ((1 << bits) < pal.length) bits++
+    // a última cor da tabela fica reservada como transparente: pixel igual ao do quadro anterior não é regravado
+    const pal = paleta(hist, Math.max(2, cores - 1)), achar = mapa(pal), TR = pal.length
+    let bits = 1; while ((1 << bits) < TR + 1) bits++
     const tamTab = 1 << Math.max(1, bits)
     const out = Bytes()
     out.texto('GIF89a'); out.u16(w); out.u16(h); out.byte(0x80 | ((Math.max(1, bits) - 1) << 4) | (Math.max(1, bits) - 1)); out.byte(0); out.byte(0)
     for (let i = 0; i < tamTab; i++) { const c = pal[i] || [0, 0, 0]; out.byte(c[0]); out.byte(c[1]); out.byte(c[2]) }
     if (repetir) { out.byte(0x21); out.byte(0xff); out.byte(11); out.texto('NETSCAPE2.0'); out.byte(3); out.byte(1); out.u16(0); out.byte(0) }
-    const idx = new Uint8Array(w * h)
+    let idx = new Uint8Array(w * h), ant = new Uint8Array(w * h), sai = new Uint8Array(w * h)
     for (let f = 0; f < quadros.length; f++) {
       const d = quadros[f].dados
       for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
         const o = i * 4, s = pontilhar ? BAYER[((y & 3) << 2) | (x & 3)] : 0
         const r = Math.max(0, Math.min(255, d[o] + s)), g = Math.max(0, Math.min(255, d[o + 1] + s)), b = Math.max(0, Math.min(255, d[o + 2] + s))
         idx[i] = achar(((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3))
+        sai[i] = f && idx[i] === ant[i] ? TR : idx[i]
       }
-      out.byte(0x21); out.byte(0xf9); out.byte(4); out.byte(0x04); out.u16(Math.max(2, Math.round(quadros[f].atraso / 10))); out.byte(0); out.byte(0)
+      ;[ant, idx] = [idx, ant]
+      // 0x05: o quadro fica por baixo do próximo (disposal 1) e a cor TR é transparente
+      out.byte(0x21); out.byte(0xf9); out.byte(4); out.byte(0x05); out.u16(Math.max(2, Math.round(quadros[f].atraso / 10))); out.byte(TR); out.byte(0)
       out.byte(0x2c); out.u16(0); out.u16(0); out.u16(w); out.u16(h); out.byte(0)
-      lzw(idx, Math.max(2, bits), out)
+      lzw(sai, Math.max(2, bits), out)
       if (progresso) progresso(0.5 + 0.5 * (f + 1) / quadros.length, `Montando o GIF: quadro ${f + 1} de ${quadros.length}`)
       if (f % 3 === 2) await new Promise(r => setTimeout(r))
     }
@@ -141,7 +145,21 @@
     return { blob: await montar(quadros, w, h, o), w, h, quadros: quadros.length }
   }
 
+  // cena desenhada por código (animacoes.js): desenhar(ctx, w, h, t) com t de 0 a 1 ao longo do GIF
+  async function deCena(desenhar, o = {}) {
+    const { segundos = 4, fps = 12, largura = 800, proporcao = '1:1', progresso } = o
+    const w = Math.round(Math.min(largura, 1080) / 2) * 2, h = Math.round(w / (PROP[proporcao] || 1) / 2) * 2
+    const [, ctx] = tela(w, h), n = Math.max(2, Math.round(segundos * fps)), quadros = []
+    for (let i = 0; i < n; i++) {
+      ctx.save(); desenhar(ctx, w, h, i / n); ctx.restore()
+      quadros.push({ dados: ctx.getImageData(0, 0, w, h).data, atraso: 1000 / fps })
+      if (progresso) progresso(0.5 * (i + 1) / n, `Desenhando o quadro ${i + 1} de ${n}`)
+      if (i % 6 === 5) await new Promise(r => setTimeout(r))
+    }
+    return { blob: await montar(quadros, w, h, o), w, h, quadros: n }
+  }
+
   // quantos quadros sairiam (para avisar do limite do LinkedIn antes de começar)
-  const contar = { video: o => Math.max(1, Math.floor((o.duracao || 3) * (o.fps || 10))), imagens: (n, o) => n + (o.transicao === 'suave' && n > 1 ? n * 6 : 0) }
-  window.GIF = { deVideo, deImagens, contar }
+  const contar = { cena: o => Math.max(2, Math.round((o.segundos || 4) * (o.fps || 12))), video: o => Math.max(1, Math.floor((o.duracao || 3) * (o.fps || 10))), imagens: (n, o) => n + (o.transicao === 'suave' && n > 1 ? n * 6 : 0) }
+  window.GIF = { deVideo, deImagens, deCena, contar }
 })()

@@ -22,6 +22,8 @@ const MODELOS = [
   { id: 'daily-ui', titulo: 'Daily UI', formato: 'imagem', areas: ['design', 'ux', 'ui', 'produto'], freq: 'diario', desc: 'A tela do desafio Daily UI do dia, com as decisões de UX numeradas.', prompt: 'prompts/daily-ui.md' },
   { id: 'pauta-noticias', titulo: 'Carrosséis de IA e design', formato: 'carrossel', web: true, areas: ['design', 'ux', 'ui'], freq: 'diario', desc: 'Dois carrosséis por dia sobre IA, tecnologia e design.', prompt: 'prompts/pauta-noticias.md' },
 ]
+// cada modelo de texto já tem a sua estrutura na skill vynco-legendas
+const ESTRUTURA = { licao: 'licao', bastidores: 'bastidor', opiniao: 'contraria', pergunta: 'pergunta', recomendacao: 'historia' }
 const FREQ = { diario: 'todo dia útil', semanal: 'uma vez por semana', quinzenal: 'a cada 15 dias', mensal: 'uma vez por mês' }
 
 // o modelo serve para esta pessoa? (os gerais servem para todo mundo; os de design, só para quem é da área)
@@ -46,6 +48,8 @@ A legenda (caption) segue a skill vynco-legendas.
 Depois rode: node engine/noticias/carrossel.js engine/noticias/pautas/${id}.js e node engine/noticias/exportar.js ${id}. Abra os PNG em workspace/noticias/png/${id}/ e corrija textos cortados ou sobrepostos.
 Termine dizendo o título e "Pronto para aprovação no Vynco." Não publique nada.`
   return `${comum}
+
+${require('./formatos.js').bloco({ estrutura: ESTRUTURA[m.id] || null }).texto}
 
 Formato: post de texto. Crie a pasta workspace/avulsos/${id}/ com dois arquivos:
 - legenda.txt: o post completo (até 1.300 caracteres), seguindo a skill vynco-legendas;

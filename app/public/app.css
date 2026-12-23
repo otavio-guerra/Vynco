@@ -1056,7 +1056,7 @@ body.com-lado .scene.view { padding-top: 76px }
 /* grão de filme por cima de tudo, bem leve */
 body::after { content: ''; position: fixed; inset: -50%; z-index: 90; pointer-events: none; opacity: .035;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: grao 1.2s steps(6) infinite }
+  }   /* parado: animar uma camada por cima da tela toda redesenha tudo 5 vezes por segundo */
 [data-theme=light] body::after { opacity: .05; filter: invert(1) }
 @keyframes grao { 0% { transform: translate(0, 0) } 20% { transform: translate(-3%, 2%) } 40% { transform: translate(2%, -3%) } 60% { transform: translate(-2%, -1%) } 80% { transform: translate(3%, 3%) } 100% { transform: translate(0, 0) } }
 .fx-confete { position: fixed; inset: 0; z-index: 120; pointer-events: none }
@@ -1438,6 +1438,7 @@ label .vsel { width: 100% }
 .es-play { position: absolute; inset: auto 6px 6px auto; font-style: normal; font-size: 10px; color: #fff; background: rgba(0,0,0,.55); border-radius: 6px; padding: 2px 5px }
 .es-multi button.on { outline: 2px solid var(--violet); outline-offset: 2px } .es-multi .pk-n { position: absolute; top: 4px; left: 4px }
 .es-orig-img video { width: 64px; height: 64px; object-fit: cover; border-radius: 10px }
+.es-anim-prev { display: block; width: 100%; max-width: 360px; height: auto; margin: var(--sp-2) auto; border-radius: var(--r-md); box-shadow: 0 6px 24px rgb(0 0 0 / .35) }
 .es-gif-prev { width: 100%; max-height: 220px; border-radius: var(--r-md); background: #000; margin: var(--sp-2) 0 }
 .es-uso.passa i { background: var(--red) !important } .es-uso.passa { color: var(--red) }
 .es-prog { display: grid; gap: 8px; padding: 14px; border-radius: var(--r-md); background: var(--glass-2); border: 1px solid var(--edge); margin-bottom: var(--sp-3) }
@@ -1772,3 +1773,86 @@ h3 > small.opt { font-weight: 500; font-size: 12px; color: var(--faint); margin-
 .pf-tom-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px } .pf-tom-g > div { display: grid; gap: 8px; align-content: start }
 .pf-tom-g textarea, .pf-tom-g input:not([type=file]) { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--edge-2); background: var(--glass-2); color: inherit; font: inherit }
 .pf-tom-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px } .pf-tom-l li { display: flex; gap: 8px; justify-content: space-between; align-items: flex-start; font-size: 12.5px; padding: 6px 0; border-top: 1px solid var(--edge) } .pf-tom-l li span { display: grid; gap: 2px } .pf-tom-l small { color: var(--soft) }
+
+/* editor: ajustar com a IA */
+.ed-ia { display: grid; gap: var(--sp-2); margin-top: var(--sp-2) }
+.ed-ia .chips button:disabled { opacity: .5 }
+.ed-ganchos { display: grid; gap: 6px }
+.ed-ganchos button { text-align: left; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--edge-2); background: var(--glass-2); color: var(--text); font: inherit; cursor: pointer }
+.ed-ganchos button:hover { border-color: var(--violet) }
+
+/* Início: primeiros passos */
+.ini-guia { display: grid; gap: var(--sp-3); padding: var(--sp-4); border-radius: var(--r-lg); margin-bottom: var(--sp-3) }
+.ini-guia header { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2) }
+.ini-guia header div { display: grid } .ini-guia header small { color: var(--soft); font-size: var(--fs-caption) }
+.ini-guia-barra { display: block; height: 6px; border-radius: 3px; background: var(--edge-2); overflow: hidden }
+.ini-guia-barra i { display: block; height: 100%; background: var(--violet); border-radius: 3px; transition: width .4s }
+.ini-guia ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2) }
+.ini-guia li { display: grid; grid-template-columns: 28px 1fr; gap: var(--sp-2); align-items: start; padding: 10px 12px; border-radius: var(--r-md) }
+.ini-guia li > div { display: grid; gap: 2px } .ini-guia li small { color: var(--soft) }
+.ini-guia li.agora { background: color-mix(in srgb, var(--violet) 12%, transparent); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent) }
+.ini-guia li.ok b { color: var(--soft); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 50%, transparent) }
+.ini-guia-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; border: 1px solid var(--edge-2); color: var(--soft) }
+.ini-guia li.ok .ini-guia-n { background: var(--green); border-color: var(--green); color: #06281c }
+.ini-guia li.agora .ini-guia-n { border-color: var(--violet); color: var(--text) }
+.ini-guia-a { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2) }
+
+.img-falta { display: grid; place-items: center; width: 100%; height: 100%; min-height: 120px; padding: 12px; text-align: center; font-size: var(--fs-caption); color: var(--soft); background: repeating-linear-gradient(45deg, transparent 0 8px, color-mix(in srgb, var(--edge-2) 60%, transparent) 8px 9px); border: 1px dashed var(--edge-2); border-radius: var(--r-md) }
+
+/* Sua IA: botão na barra e gaveta à direita */
+.ia-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--violet) 45%, transparent); background: color-mix(in srgb, var(--violet) 16%, transparent); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; margin-right: var(--sp-2); transition: background .15s }
+.ia-btn:hover, .ia-btn[aria-expanded="true"] { background: color-mix(in srgb, var(--violet) 30%, transparent) }
+.ia-btn > span[aria-hidden] { color: var(--violet) }
+.ia-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--violet); color: #fff; font-size: 11px; display: grid; place-items: center }
+.ia-n.vivo { animation: iaPulso 1.4s ease-in-out infinite }
+@keyframes iaPulso { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--violet) 25%, transparent) } }
+.ini-head { flex-direction: row; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--sp-3) var(--sp-5) }
+.ini-head > div:first-child { flex: 1 1 420px; min-width: 0 } .ini-head .ini-ia { flex: none }
+.gv-fundo { position: fixed; inset: 0; z-index: 60; background: rgb(5 3 12 / .35); backdrop-filter: blur(2px) }
+.gaveta { position: fixed; top: 0; right: 0; bottom: 0; z-index: 61; width: min(480px, 100vw); display: flex; flex-direction: column; background: var(--bg-2, #120c24); border-left: 1px solid var(--edge-2); box-shadow: -24px 0 60px rgb(0 0 0 / .45); transform: translateX(100%); transition: transform .22s cubic-bezier(.2,.8,.2,1) }
+.gaveta.on { transform: none }
+.gv-h { position: relative; overflow: hidden; display: flex; justify-content: space-between; gap: var(--sp-3); padding: 22px 22px 18px; border-bottom: 1px solid var(--edge-2); background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--violet) 35%, transparent), transparent 60%) }
+.gv-h h2 { margin: 4px 0 4px; font-size: 22px } .gv-k { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--green) } .gv-s { margin: 0; font-size: var(--fs-caption); color: var(--soft) }
+.gv-x { flex: none; width: 34px; height: 34px; border-radius: 10px; border: 0; background: transparent; color: var(--soft); cursor: pointer; display: grid; place-items: center } .gv-x:hover { background: var(--edge-2); color: var(--text) } .gv-x svg { width: 16px; height: 16px }
+.gv-corpo { flex: 1; overflow-y: auto; padding: 18px 22px 28px; display: grid; align-content: start; gap: var(--sp-4) }
+.gv-viu { display: grid; gap: var(--sp-2) } .gv-viu:empty { display: none }
+.gv-item { display: grid; gap: 2px; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--edge-2); background: color-mix(in srgb, var(--edge-2) 30%, transparent) }
+.gv-item small { color: var(--soft) } .gv-item .link { justify-self: start; margin-top: 4px }
+.gaveta .ped { padding: 0; background: none; border: 0; box-shadow: none }
+@media (prefers-reduced-motion: reduce) { .gaveta { transition: none } .ia-n.vivo { animation: none } }
+@media (max-width: 760px) { .ia-btn { padding: 0 10px; font-size: 0 } .ia-btn > span[aria-hidden] { font-size: 15px } .ini-ia { display: none } }
+
+/* janela sem foco (vídeo em outra tela etc.): o fundo para e não pesa no PC */
+.parado .ambient, .parado .ambient * { animation-play-state: paused !important }
+
+.gv-ctx { display: grid; gap: var(--sp-2); padding: 14px; border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); background: color-mix(in srgb, var(--violet) 10%, transparent) }
+.gv-ctx[hidden] { display: none } .gv-ctx .cm-k { margin: 0 }
+.gv-fundo.claro { background: transparent; backdrop-filter: none }
+.ed-ia-abrir { display: inline-flex; align-items: baseline; gap: 6px; margin-top: var(--sp-2) } .ed-ia-abrir small { color: var(--soft) }
+
+/* Início, estilo "ferramenta precisa": números no topo, linhas compactas, sem cartão grande */
+.ini-ia-fez { margin: -6px 0 var(--sp-3); font-size: 14px; color: var(--soft) } .ini-ia-fez b { color: var(--text); font-weight: 600; margin-right: 4px }
+.ini-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: var(--sp-5) }
+.ini-kpis[hidden] { display: none }
+.kpi { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid var(--edge-2); background: color-mix(in srgb, var(--edge-2) 25%, transparent); color: var(--text); font: inherit; cursor: pointer; transition: border-color .15s }
+.kpi:hover { border-color: color-mix(in srgb, var(--violet) 55%, transparent) }
+.kpi span { font-size: 12px; color: var(--soft) } .kpi b { font-size: 26px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums } .kpi small { font-size: 12px; color: var(--soft) }
+.kpi i { font-style: normal; font-weight: 600 } .kpi i.up { color: var(--green) } .kpi i.dn { color: var(--red) } .kpi i.eq { color: var(--soft) }
+.ini-tab { display: grid; border: 1px solid var(--edge-2); border-radius: var(--r-md); overflow: hidden; margin-bottom: var(--sp-4) }
+.ini-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 9px 12px; border: 0; border-top: 1px solid var(--edge-2); background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer }
+.ini-row:first-child { border-top: 0 } .ini-row:not(.cab):hover { background: color-mix(in srgb, var(--edge-2) 35%, transparent) }
+.ini-row .q { color: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums } .ini-row .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .ini-row .f { color: var(--soft); font-size: 12px }
+.ini-row .n { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums }
+.ini-row.cab { cursor: default; padding-block: 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); background: color-mix(in srgb, var(--edge-2) 25%, transparent) } .ini-row.cab span { color: inherit; font-size: inherit }
+.ini-vazio { color: var(--soft); font-size: 14px; padding: 12px 0; margin: 0 0 var(--sp-4) }
+[data-scene=inicio] .ini-lado .glass { background: none; border: 0; border-top: 1px solid var(--edge-2); border-radius: 0; box-shadow: none; backdrop-filter: none; padding: 14px 0 }
+[data-scene=inicio] .ini-lado [data-ini-noar] { display: none }
+@media (max-width: 760px) { .ini-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) } .ini-row { grid-template-columns: 84px minmax(0, 1fr) auto } .ini-row .f, .ini-row .n:last-child { display: none } }
+
+/* por quê e ideias do dia */
+.pd-porque { margin: 4px 0 0; font-size: 13px; color: var(--soft); line-height: 1.5 } .pd-porque b { color: var(--text); font-weight: 600; margin-right: 4px }
+.gv-ideias { display: grid; gap: var(--sp-2) } .gv-ideias:empty { display: none }
+.gv-ih { display: flex; justify-content: space-between; align-items: center } .gv-ih .cm-k { margin: 0 }
+.gv-ideia { display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--edge-2) }
+.gv-ideia > div:first-child { display: flex; gap: 8px; align-items: baseline; justify-content: space-between } .gv-ideia small { color: var(--soft); line-height: 1.45 }
+.gv-ia-a { display: flex; gap: var(--sp-2); align-items: center; margin-top: 4px }

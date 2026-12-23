@@ -12,7 +12,7 @@ const FERRAMENTAS = [
   { id: 'opencode', nome: 'OpenCode', bins: ['opencode'], para: 'IA grátis (modelos do OpenCode Zen), sem assinatura', licenca: 'código aberto (MIT)', site: 'https://opencode.ai', nota: '' },
 ]
 // as que vieram no instalador ficam em <app>/ferramentas/<id>
-const PACOTE = path.join(C.ROOT, 'ferramentas')
+const PACOTE = process.env.VYNCO_FERRAMENTAS || path.join(C.ROOT, 'ferramentas')   // no app instalado, a pasta de recursos (app/desktop/backend.js)
 const noPacote = id => { try { return fs.statSync(path.join(PACOTE, id, '.versao')).isFile() } catch { return false } }
 function pastas() {
   const pac = (() => { try { return fs.readdirSync(PACOTE, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => path.join(PACOTE, d.name)) } catch { return [] } })()

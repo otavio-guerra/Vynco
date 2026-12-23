@@ -50,6 +50,10 @@ const agenteId = () => (C.load().agente || {}).id || null
 const reservaId = () => { const r = (C.load().agenteReserva || {}).id || null; return r && r !== agenteId() && AG.AGENTES[r] ? r : null }
 // o Google desligou o Gemini CLI grátis em junho de 2026: quem tinha o Gemini de reserva passa para o Antigravity (só falta entrar)
 { const c = C.load(); if ((c.agenteReserva || {}).id === 'gemini' && AG.AGENTES.antigravity) C.save({ agenteReserva: { id: 'antigravity', sincronizado: null, antes: 'gemini' } }) }
+// a IA principal e a reserva voltam a ter regras, skills e trava depois de instalar ou atualizar o Vynco
+setTimeout(() => { const c = C.load(); for (const [id, x] of [[agenteId(), c.agente], [reservaId(), c.agenteReserva]]) if (id && x && x.sincronizado) try { AG.restaurar(id, desigmaStatus(), !!x.desigma) } catch (e) { console.error('restaurar ' + id + ': ' + e.message) } })
+// carrosséis que ficaram sem PNG/PDF (a IA não conseguiu abrir o Edge): exporta um por vez, ao abrir
+setTimeout(async () => { for (const i of queue().filter(i => i.kind === 'noticias' && !i.published)) await PEDIDOS.exportarCarrossel(i.id).then(r => r && console.log(`carrossel ${i.id}: ${r}`)) }, 5000)
 async function perguntarComReserva(id, texto, opts) {
   try { return await AG.perguntar(id, texto, opts) } catch (e) {
     const r = reservaId(); if (!r || r === id) throw e
@@ -451,6 +455,7 @@ const server = http.createServer(async (req, res) => {
         case '/api/midia': return send(res, 200, { itens: BIBLIOTECA.listar(), limites: BIBLIOTECA.LIMITES })
         case '/api/post': { try { return send(res, 200, POSTS.carregar(u.searchParams.get('id'))) } catch (e) { return send(res, 404, { erro: e.message }) } }
         case '/api/imagem': return send(res, 200, { provedores: IMAGEM.provedores(), uso: IMAGEM.uso(), tarefas: IMAGEM.lista() })
+        case '/api/ideias': return send(res, 200, { ideias: require('../engine/ideias.js').doDia() })
         case '/api/resultados': return send(res, 200, { itens: require('../engine/resultados.js').lista() })
         case '/api/ferramentas': return send(res, 200, { ferramentas: require('../engine/ferramentas.js').lista() })
         case '/api/imagem/tarefas': return send(res, 200, { tarefas: IMAGEM.lista(), uso: IMAGEM.uso() })
@@ -593,6 +598,14 @@ const server = http.createServer(async (req, res) => {
       }
       case '/api/rede/candidaturas': { try { return send(res, 200, { candidaturas: REDE.anotarCandidatura(perfilAtivo(), b) }) } catch (e) { return send(res, 400, { erro: e.message }) } }
       case '/api/rede/convites': { try { return send(res, 200, { convites: REDE.anotarConvite(perfilAtivo(), b) }) } catch (e) { return send(res, 400, { erro: e.message }) } }
+      case '/api/ia/ajustar': {
+        const ag = agenteId(); if (!ag) return send(res, 400, { erro: 'Conecte uma IA em Ajustes antes.' })
+        try { return send(res, 200, await require('../engine/ajustar.js').ajustar(ag, perguntarComReserva, b.texto, String(b.acao || ''))) } catch (e) { return send(res, 400, { erro: e.message }) }
+      }
+      case '/api/ideias': {
+        const ag = agenteId(); if (!ag) return send(res, 400, { erro: 'Conecte uma IA em Ajustes antes.' })
+        try { return send(res, 200, { ideias: await require('../engine/ideias.js').gerar(ag, perguntarComReserva) }) } catch (e) { return send(res, 400, { erro: e.message }) }
+      }
       case '/api/rede/preparar': {
         const ag = agenteId(); if (!ag) return send(res, 400, { erro: 'Conecte uma IA em Ajustes antes.' })
         try { return send(res, 200, REDE.preparar(perfilAtivo(), ag, perguntarComReserva, { id: String(b.id || '') })) } catch (e) { return send(res, 400, { erro: e.message }) }

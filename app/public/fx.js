@@ -64,7 +64,8 @@
   }
   lerCor(); medir(); addEventListener('resize', () => { medir(); if (fc) lerConf() })
   new MutationObserver(lerCor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mood', 'data-theme'] })
-  document.addEventListener('visibilitychange', () => { vivo = !document.hidden; if (vivo && !reduzido) { t0 = performance.now(); requestAnimationFrame(quadro) } })
+  const acordar = () => { const ok = !document.hidden && document.hasFocus(); document.documentElement.classList.toggle('parado', !ok); if (ok && !vivo && !reduzido && !captura) { vivo = true; t0 = performance.now(); requestAnimationFrame(quadro) } else if (!ok && !CONF.length) vivo = false }
+  document.addEventListener('visibilitychange', acordar); addEventListener('blur', acordar); addEventListener('focus', acordar); setTimeout(acordar, 1000)
   if (reduzido || captura) { quadro(performance.now()); vivo = false } else requestAnimationFrame(quadro)
 
   // ---------------------------------------------------------------- confete (aprovar, publicar, terminar o tour)

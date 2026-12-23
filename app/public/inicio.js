@@ -3,7 +3,7 @@
 // Carregado depois de app.js (index.html); usa as funções e o estado globais de lá.
 
 // ---------------------------------------------------------------- início: o que vai ao ar, o que espera você e o que a IA vai fazer
-let INI_ROT = [], INI_AUTO = false, INI_FREQ = '', INI_PF = null
+let INI_ROT = [], INI_AUTO = false, INI_FREQ = '', INI_PF = null, INI_RD = null
 // ---------------------------------------------------------------- "Para interagir hoje" (Início): constância de comentar, sem automatizar nada no LinkedIn
 let INT = null, intT = null, INT_TODAS = false, INT_COPIOU = null
 // há quanto tempo (para os posts que acabaram de sair)
@@ -64,6 +64,8 @@ document.addEventListener('change', async e => { if (!e.target.matches('[data-in
 // ---------------------------------------------------------------- "Peça à sua IA" (Início): um pedido em texto vira um plano que você confere antes de qualquer gasto
 let PED = null, pedT = null, PED_TODOS = false
 const PED_ROT = ['Vídeo para hoje à tarde', 'Fotos da pasta, todo dia útil', 'Carrossel com 5 dicas', 'Pergunta para a rede']
+// os moldes da skill vynco-legendas; vazio = o Vynco varia sozinho, sem repetir os últimos
+const MOLDES = [['', 'Automático (varia)'], ['historia', 'História'], ['contraria', 'Opinião contrária'], ['licao', 'Lição aprendida'], ['bastidor', 'Bastidor'], ['lista', 'Lista'], ['antes-depois', 'Antes e depois'], ['pergunta', 'Pergunta'], ['micro', 'Curtinho']]
 const PED_EX = ['Um vídeo curto sobre o meu processo de trabalho, para hoje à tarde', 'Todo dia útil, um post com as fotos novas da pasta C:\\Users\\voce\\Pictures\\Obra sobre o avanço do trabalho', 'Um carrossel com 5 dicas sobre a minha área para sexta de manhã', 'Um post de texto com uma pergunta para a rede, amanhã no almoço']
 const PED_VIVO = ['entendendo', 'fazendo', 'esperando-midia']
 const PED_EST = { entendendo: ['Entendendo', ''], conferir: ['Confira antes', 'warn'], fazendo: ['Fazendo', ''], 'esperando-midia': ['Esperando o Magnific', ''], pronto: ['Pronto em Revisar', 'ok'], falhou: ['Não deu certo', 'bad'], pulado: ['Pulado hoje', 'soft'], cancelado: ['Cancelado', 'soft'], repetindo: ['Virou repetição', 'ok'] }
@@ -81,7 +83,7 @@ async function carregarPedidos() {
   if (agora.length) pedT = setTimeout(carregarPedidos, DEMO ? 700 : 3000)
   // o que mudou de estado desde a última leitura
   for (const k of vivos) { const p = PED.pedidos.find(x => k.startsWith(x.id)); if (!p || PED_VIVO.includes(p.estado)) continue
-    if (p.estado === 'pronto') { Som.liga(); pill('Pedido pronto', 'Está em Revisar esperando você aprovar.', 'var(--green)'); if (!$('[data-scene=inicio]').hidden) carregarInicio(); else contarFila() }
+    if (p.estado === 'pronto') { Som.liga(); pill('Pedido pronto', 'Está em Revisar esperando você aprovar.', 'var(--green)'); if (!$('[data-scene=inicio]').hidden) carregarInicio(); else { contarFila(); api('/api/queue').then(f => { FILA = f; desenharPedidos() }).catch(() => {}) } }
     else if (p.estado === 'conferir') { Som.tique(); pill('Plano pronto', 'Confira o que a IA entendeu antes de fazer.', 'var(--accent)') }
     else if (p.estado === 'falhou') { Som.erro(); pill('O pedido não deu certo', p.erro || '', 'var(--red)') } }
 }
@@ -90,8 +92,13 @@ function usoLinha(rot, u, extra = '') {
   const custo = u.custoUsd != null ? ` · equivale a US$ ${u.custoUsd.toLocaleString('pt-BR', { maximumFractionDigits: 4 })} na API` : ''
   return `<li><span class="pd-k">${rot}</span><span class="pd-v"><b>${u.estimado ? '~' : ''}${milT(u.total)} tokens</b> · ${esc(u.ia)}${u.modelo && !u.ia.includes('·') ? ' ' + esc(nomeMod(u.modelo)) : ''}${custo}${u.cache ? `<small>${milT(u.cache)} lidos do cache (mais baratos)</small>` : ''}${u.estimado ? '<small>esta IA não informa o uso: estimado pelo tamanho do texto</small>' : ''}</span></li>`
 }
+function estadoPost(p) {
+  if (p.estado !== 'pronto' || !p.post || !FILA.length) return null
+  const i = FILA.find(x => x.kind === p.post.kind && x.id === p.post.id)
+  return !i ? ['Fora da fila', 'soft'] : i.published ? ['No ar', 'ok'] : i.approved ? ['Aprovado', 'ok'] : i.rascunho ? ['Rascunho', 'soft'] : null
+}
 function cartaoPedido(p) {
-  const [rot, tom] = PED_EST[p.estado] || [p.estado, ''], pl = p.plano || {}, cf = p.conferencia || {}, u = p.uso || {}
+  const [rot, tom] = estadoPost(p) || PED_EST[p.estado] || [p.estado, ''], pl = p.plano || {}, cf = p.conferencia || {}, u = p.uso || {}
   const cab = `<header class="pd-h"><p class="pd-t">“${esc(p.texto)}”</p><span class="pd-e ${tom}">${PED_VIVO.includes(p.estado) ? '<span class="spin"></span>' : ''}${rot}</span></header>`
   if (p.estado === 'entendendo') return `<article class="pd">${cab}<p class="fine">A ${esc(PED?.ia?.barata || 'IA')} está lendo o pedido. Só raciocínio: nada é criado ainda.</p></article>`
   const passos = (p.passos || []).length ? `<ol class="pd-passos">${p.passos.map(x => `<li>${esc(x.texto)}</li>`).join('')}</ol>` : ''
@@ -101,10 +108,11 @@ function cartaoPedido(p) {
     const usaPasta = pl.formato === 'fotos' || pl.formato === 'video', rep = pl.repetir
     const mg = cf.magnific, es = cf.escrever
     return `<article class="pd pd-conf" data-pd="${esc(p.id)}">${cab}
-      <p class="pd-resumo">${esc(pl.resumo || 'A IA montou o plano abaixo.')}</p>
+      <p class="pd-resumo">${esc(pl.resumo || 'A IA montou o plano abaixo.')}</p>${pl.porque ? `<p class="pd-porque"><b>Por quê</b> ${esc(pl.porque)}</p>` : ''}
       ${(cf.bloqueios || []).map(t => `<p class="ini-alerta bad">${esc(t)}</p>`).join('')}${(cf.avisos || []).map(t => `<p class="ini-alerta">${esc(t)}</p>`).join('')}
       <div class="pd-campos">
         <label><span>Formato</span><select data-pd-c="formato">${fmt}</select></label>
+        <label><span>Molde do texto</span><select data-pd-c="estrutura">${MOLDES.map(([v, n]) => `<option value="${v}"${v === (pl.estrutura || '') ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
         <label class="pd-tema"><span>Tema</span><input data-pd-c="tema" value="${esc(pl.tema || '')}" maxlength="200"></label>
         ${usaPasta ? `<label class="pd-pasta"><span>${pl.formato === 'video' ? 'Pasta das fotos (opcional: o vídeo anima a mais recente)' : 'Pasta das fotos'}${cf.fotos ? ` · <b>${cf.fotos.novas}</b> ${cf.fotos.novas === 1 ? 'foto nova' : 'fotos novas'}` : ''}</span><input data-pd-c="pasta" value="${esc(pl.pasta || '')}" placeholder="C:\\Users\\voce\\Pictures\\Obra" spellcheck="false"></label>` : ''}
         ${pl.formato === 'fotos' ? `<label><span>Fotos por post</span><select data-pd-c="quantasFotos">${[1, 2, 3, 4, 5, 6, 9].map(n => `<option${n === pl.quantasFotos ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
@@ -128,8 +136,73 @@ function cartaoPedido(p) {
   const fim = p.estado === 'pronto' ? `<div class="pd-a"><button class="btn sm accent" type="button" data-ini-abrir="${esc(p.post.kind + ':' + p.post.id)}">Ver em Revisar</button>${p.agendado ? `<span class="fine">agendado: ${esc(quandoRel(p.agendado))}</span>` : ''}</div>`
     : ['falhou', 'pulado', 'cancelado'].includes(p.estado) ? `${p.erro ? `<p class="ini-alerta ${p.estado === 'falhou' ? 'bad' : ''}">${esc(p.erro)}</p>` : ''}<div class="pd-a"><button class="btn sm" type="button" data-pd-x="denovo">Pedir de novo</button><button class="link soft" type="button" data-pd-x="apagar">Tirar da lista</button>${p.log ? `<a class="link soft" href="${arquivo(p.log)}" target="_blank" rel="noopener">Ver o registro</a>` : ''}</div>`
     : PED_VIVO.includes(p.estado) ? `<div class="pd-a"><button class="link soft" type="button" data-pd-x="cancelar">Parar</button></div>` : ''
-  return `<article class="pd" data-pd="${esc(p.id)}">${cab}${pl.resumo ? `<p class="pd-resumo">${esc(pl.resumo)}</p>` : ''}${passos}${gasto}${fim}</article>`
+  return `<article class="pd" data-pd="${esc(p.id)}">${cab}${pl.resumo ? `<p class="pd-resumo">${esc(pl.resumo)}</p>` : ''}${p.porque ? `<p class="pd-porque"><b>Por que ficou assim</b> ${esc(p.porque)}</p>` : ''}${passos}${gasto}${fim}</article>`
 }
+// gaveta "Sua IA": pedidos, planos e avisos num lugar só, aberta de qualquer tela
+function abrirIA(foco = true) {
+  const g = $('#gaveta'); if (!g.hidden) return
+  const ed = atual?.dataset.scene === 'editor'   // no editor, a gaveta abre com os ajustes do texto e o fundo fica claro para ver o texto mudar
+  $('[data-gv-editor]').hidden = !ed; g.classList.toggle('no-editor', ed); $('#gv-fundo').classList.toggle('claro', ed); if (ed) foco = false
+  g.hidden = false; $('#gv-fundo').hidden = false; $('#ia-btn').setAttribute('aria-expanded', 'true'); void g.offsetWidth; g.classList.add('on')
+  carregarPedidos(); desenharViu(); if (!IDEIAS && IDEIAS_EST !== 'gerando') carregarIdeias()   // uma vez por dia: se já tem as de hoje, só lê
+  if (foco) setTimeout(() => $('[data-pd-texto]')?.focus(), 200)
+}
+function fecharIA() {
+  const g = $('#gaveta'); if (g.hidden) return
+  g.classList.remove('on'); $('#ia-btn').setAttribute('aria-expanded', 'false'); $('#gv-fundo').hidden = true
+  setTimeout(() => { if (!g.classList.contains('on')) g.hidden = true }, 220); $('#ia-btn').focus()
+}
+function desenharViu() {
+  const box = $('[data-gv-viu]'); if (!box) return
+  const pend = FILA.filter(CONTA.pendente).length, conf = (PED?.pedidos || []).filter(p => p.estado === 'conferir').length
+  const semana = FILA.filter(i => i.agendado && new Date(i.agendado) - Date.now() < 7 * 864e5 && new Date(i.agendado) > Date.now()).length
+  const itens = [
+    conf && { t: conf === 1 ? '1 plano esperando você conferir' : `${conf} planos esperando você conferir`, d: 'Está logo abaixo. Ajuste o que quiser antes de a IA escrever.' },
+    pend && { t: pend === 1 ? '1 post esperando aprovação' : `${pend} posts esperando aprovação`, d: 'Leia a prévia e aprove. Sem isso, nada vai ao ar.', a: ['fila', 'Ir para Revisar'] },
+    !semana && { t: 'Nada agendado para os próximos 7 dias', d: 'Peça um post abaixo ou use um modelo pronto.', a: ['rotinas', 'Ver modelos'] },
+  ].filter(Boolean)
+  box.innerHTML = itens.length ? `<p class="cm-k">O que eu vi agora</p>${itens.map(x => `<div class="gv-item"><b>${esc(x.t)}</b><small>${esc(x.d)}</small>${x.a ? `<button class="link" type="button" data-view="${x.a[0]}">${x.a[1]} →</button>` : ''}</div>`).join('')}` : ''
+}
+let IDEIAS = null, IDEIAS_EST = ''   // '' | 'gerando' | mensagem de erro
+async function carregarIdeias(gerar = false) {
+  if (!PED?.ia) return desenharIdeias()
+  try {
+    if (!gerar) { IDEIAS = (await api('/api/ideias')).ideias; if (IDEIAS) return desenharIdeias() }   // as de hoje já existem: não gasta nada
+    IDEIAS_EST = 'gerando'; desenharIdeias()
+    IDEIAS = (await api('/api/ideias', {})).ideias; IDEIAS_EST = ''
+  } catch (e) { IDEIAS_EST = e.message || 'Não deu para gerar as ideias.' }
+  desenharIdeias()
+}
+function desenharIdeias() {
+  const box = $('[data-gv-ideias]'); if (!box) return
+  if (!PED?.ia) { box.innerHTML = ''; return }
+  const cab = `<header class="gv-ih"><p class="cm-k">Ideias para você hoje</p>${IDEIAS_EST === 'gerando' ? '' : `<button class="link soft" type="button" data-gv-ideias-novas>${IDEIAS ? 'Outras ideias' : 'Gerar'}</button>`}</header>`
+  box.innerHTML = cab + (IDEIAS_EST === 'gerando' ? '<p class="fine"><span class="spin"></span> A sua IA está pensando em 3 ideias a partir do seu perfil…</p>'
+    : IDEIAS_EST ? `<p class="ini-alerta bad">${esc(IDEIAS_EST)}</p>`
+    : (IDEIAS?.ideias || []).map((x, k) => `<div class="gv-ideia"><div><b>${esc(x.titulo)}</b><span class="ini-tag">${esc(PED.formatos?.[x.formato] || x.formato)}</span></div>${x.porque ? `<small>${esc(x.porque)}</small>` : ''}<div class="gv-ia-a"><button class="btn sm accent" type="button" data-gv-ideia="${k}">Pedir este</button><button class="link soft" type="button" data-gv-ideia-ed="${k}">Editar o pedido</button></div></div>`).join(''))
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-gv-ideias-novas]')) return carregarIdeias(true)
+  const b = e.target.closest('[data-gv-ideia], [data-gv-ideia-ed]'); if (!b) return
+  const x = IDEIAS?.ideias?.[+(b.dataset.gvIdeia ?? b.dataset.gvIdeiaEd)]; if (!x) return
+  if (b.dataset.gvIdeia != null) return enviarPedido(x.pedido)
+  const ta = $('[data-pd-texto]'); ta.value = x.pedido; autoAltura(ta); ta.focus()
+})
+function contarIA() {
+  const n = (PED?.pedidos || []).filter(p => p.estado === 'conferir' || PED_VIVO.includes(p.estado)).length, b = $('[data-gv-n]')
+  if (b) { b.hidden = !n; b.textContent = n; b.classList.toggle('vivo', (PED?.pedidos || []).some(p => PED_VIVO.includes(p.estado))) }
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-gv-abrir]')) return abrirIA()
+  if (e.target.closest('[data-gv-x]')) return fecharIA()
+  if (!e.target.closest('#gaveta')) return
+  const ab = e.target.closest('[data-ini-abrir]'); if (ab) { fecharIA(); return abrirNaFila(ab.dataset.iniAbrir) }
+  if (e.target.closest('[data-view], [data-ent-abrir]')) fecharIA()
+})
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#gaveta').hidden && !document.querySelector('dialog[open]')) { e.preventDefault(); return fecharIA() }
+  if ((e.key === 'i' || e.key === 'I') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input, textarea, select, [contenteditable]') && !$('#ia-btn').hidden) { e.preventDefault(); $('#gaveta').hidden ? abrirIA() : fecharIA() }
+})
 function desenharPedidos() {
   const box = $('[data-ini-pedir]'); if (!box || !PED) return
   const ativos = PED.pedidos.filter(p => p.estado !== 'repetindo' || !p.daRepeticao), lista = PED_TODOS ? ativos : ativos.slice(0, 3)
@@ -146,6 +219,7 @@ function desenharPedidos() {
     ${lista.length ? `<div class="pd-lista">${lista.map(cartaoPedido).join('')}</div>${ativos.length > 3 ? `<button class="link soft" type="button" data-pd-todos>${PED_TODOS ? 'Mostrar menos' : `Ver todos os pedidos (${ativos.length})`}</button>` : ''}` : ''}
     ${PED.repeticoes.length ? `<div class="pd-reps"><span class="cm-k">Repetições</span><ul>${PED.repeticoes.map(r => `<li class="${r.ativo ? '' : 'off'}" data-pd-rep="${esc(r.id)}"><div><b>${esc(r.resumo || r.texto)}</b><small>${esc(PED.formatos[r.formato] || r.formato)} · ${diasTxt(r.dias)}, cria às ${esc(r.hora)}${r.horaPublicar ? `, agenda para ${esc(r.horaPublicar)}` : ''}${r.pasta ? ` · ${esc(r.pasta)}` : ''} · ${r.feitos} ${r.feitos === 1 ? 'post feito' : 'posts feitos'}</small></div><button class="link" type="button" data-pd-rep-a="${r.ativo ? 'pausar' : 'retomar'}">${r.ativo ? 'Pausar' : 'Retomar'}</button><button class="link soft" type="button" data-pd-rep-a="apagar">Apagar</button></li>`).join('')}</ul></div>` : ''}`
   const ta = box.querySelector('[data-pd-texto]'); autoAltura(ta)
+  contarIA(); iaFez(); if (!$('#gaveta').hidden) { desenharViu(); if (!IDEIAS && !IDEIAS_EST) carregarIdeias() }
 }
 const autoAltura = ta => { if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.min(160, ta.scrollHeight) + 'px' }
 async function enviarPedido(texto) {
@@ -157,6 +231,8 @@ document.addEventListener('submit', e => { if (!e.target.matches('[data-pd-form]
 document.addEventListener('keydown', e => { if (e.target.matches?.('[data-pd-texto]') && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviarPedido(e.target.value) } })
 document.addEventListener('input', e => { if (e.target.matches?.('[data-pd-texto]')) autoAltura(e.target) })
 document.addEventListener('click', async e => {
+  if (e.target.closest('[data-ini-guia-x]')) { store.set('guiaFeito', '1'); return desenharInicio() }
+  if (e.target.closest('[data-ini-primeiro]')) { abrirIA(false); const ta = $('[data-pd-texto]'); if (!ta) return; ta.value = PRIMEIRO_POST; autoAltura(ta); setTimeout(() => ta.focus(), 200); return pill('Pedido pronto', 'Confira o texto e clique em Pedir. Você vê o plano antes de a IA escrever.', 'var(--violet)') }
   const ex = e.target.closest('[data-pd-ex]'); if (ex) { const ta = $('[data-pd-texto]'); ta.value = PED_EX[+ex.dataset.pdEx]; autoAltura(ta); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); return }
   if (e.target.closest('[data-pd-todos]')) { PED_TODOS = !PED_TODOS; return desenharPedidos() }
   const card = e.target.closest('[data-pd]'), id = card?.dataset.pd, p = id && PED?.pedidos.find(x => x.id === id)
@@ -188,8 +264,8 @@ document.addEventListener('change', e => {
 
 async function carregarInicio() {
   carregarInteracao(); carregarPedidos()
-  try { const [f, r, au, pf] = await Promise.all([api('/api/queue'), api('/api/runs').catch(() => ({ rotinas: [] })), api('/api/automatico').catch(() => null), api('/api/perfil').then(x => x.perfil).catch(() => null), ST ? null : status(), carregarResultados()]); INI_FREQ = pf?.frequencia || ''; INI_PF = pf; FILA = f; INI_ROT = (r.rotinas || []).filter(x => x.agenda?.ativo); INI_AUTO = !!au?.ativo } catch (e) { return falha(e) }
-  desenharInicio(); desenharInteracao(); contarFila(); atualizarHumor()
+  try { const [f, r, au, pf] = await Promise.all([api('/api/queue'), api('/api/runs').catch(() => ({ rotinas: [] })), api('/api/automatico').catch(() => null), api('/api/perfil').then(x => x.perfil).catch(() => null), ST ? null : status(), carregarResultados(), api('/api/rede').then(x => { INI_RD = x }).catch(() => {})]); INI_FREQ = pf?.frequencia || ''; INI_PF = pf; FILA = f; INI_ROT = (r.rotinas || []).filter(x => x.agenda?.ativo); INI_AUTO = !!au?.ativo } catch (e) { return falha(e) }
+  desenharInicio(); desenharInteracao(); contarFila(); atualizarHumor(); desenharPedidos()   // os pedidos mostram o estado do post, que vem da fila
 }
 const quandoRel = q => {
   const d = new Date(q), h = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), dias = Math.round((new Date(ymd(d) + 'T12:00') - new Date(hoje0() + 'T12:00')) / 864e5)
@@ -200,27 +276,50 @@ function proximaRotina(r) {   // o próximo dia e hora em que a rotina roda
   for (let k = 0; k < 8; k++) { const x = new Date(agora); x.setDate(agora.getDate() + k); x.setHours(hh, mm, 0, 0); if ((r.agenda.dias || []).includes(x.getDay()) && x > agora) return x }
   return null
 }
+// primeiros passos: perfil, IA e primeiro post, cada um com o seu estado de verdade
+const PRIMEIRO_POST = 'Um post de texto me apresentando: quem eu sou, o que eu faço e o que vou compartilhar aqui no LinkedIn. Use só o que está no meu perfil.'
+function guiaInicio(faltaPf) {
+  if (store.get('guiaFeito', '')) return ''
+  const ia = !!(ST?.agente?.id && ST.agente.conectado !== false)
+  const passos = [
+    { ok: !!INI_PF && !faltaPf.length, t: 'Conte quem você é', d: 'Área, público e objetivo. A IA tira daqui o tom e os temas dos seus posts.', b: `<button class="btn sm" type="button" data-view="perfil">Completar o perfil</button>` },
+    { ok: ia, t: 'Conecte a sua IA', d: 'Claude, ChatGPT, Gemini ou o OpenCode, que é grátis e já vem no Vynco.', b: `<button class="btn sm" type="button" data-view="ajustes">Escolher a IA</button>` },
+    { ok: FILA.length > 0, t: 'Faça o seu primeiro post', d: 'Comece se apresentando, ou responda 3 perguntas sobre a sua semana. Você revisa antes de tudo.', b: `<button class="btn sm accent" type="button" data-ini-primeiro>Me apresentar</button><button class="link soft" type="button" data-ent-abrir>Modo entrevista</button>` },
+  ]
+  const feitos = passos.filter(p => p.ok).length; if (feitos === passos.length) return ''
+  const atual = passos.findIndex(p => !p.ok)
+  return `<section class="ini-guia glass" aria-label="Primeiros passos"><header><div><b>Primeiros passos</b><small>${feitos} de ${passos.length} feitos</small></div><button class="link soft" type="button" data-ini-guia-x>Esconder</button></header>
+    <span class="ini-guia-barra" aria-hidden="true"><i style="width:${(feitos / passos.length) * 100}%"></i></span>
+    <ol>${passos.map((p, i) => `<li class="${p.ok ? 'ok' : i === atual ? 'agora' : ''}"><span class="ini-guia-n" aria-hidden="true">${p.ok ? '✓' : i + 1}</span><div><b>${p.t}</b>${p.ok ? '' : `<small>${p.d}</small>`}${i === atual ? `<div class="ini-guia-a">${p.b}</div>` : ''}</div></li>`).join('')}</ol></section>`
+}
+function iaFez() {
+  const el = $('[data-ini-ia-fez]'); if (!el) return
+  const ps = PED?.pedidos || [], vivos = ps.filter(p => PED_VIVO.includes(p.estado)).length, feitos = ps.filter(p => p.estado === 'pronto' && p.fim > Date.now() - 864e5).length
+  const rot = INI_ROT.map(r => ({ r, q: proximaRotina(r) })).filter(x => x.q).sort((a, b) => a.q - b.q)[0]
+  const partes = [vivos && `está trabalhando em ${vivos} ${vivos === 1 ? 'pedido' : 'pedidos'} agora`, feitos && `preparou ${feitos} ${feitos === 1 ? 'post' : 'posts'} nas últimas 24 horas`, rot && `cria "${rot.r.titulo}" ${quandoRel(rot.q).toLowerCase()}`].filter(Boolean)
+  el.hidden = !partes.length
+  el.innerHTML = `<b>✦ Sua IA</b> ${esc(partes.join(', ').replace(/, ([^,]*)$/, ' e $1'))}. <button class="link" type="button" data-gv-abrir>Abrir</button>`
+}
 function desenharInicio() {
   const nome = (ST?.linkedin?.name || '').split(' ')[0], h = new Date().getHours()
   $('[data-ini-t]').textContent = `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${nome ? ', ' + nome : ''}.`
   const ag = FILA.filter(i => i.agendado && !i.published).sort((a, b) => a.agendado.localeCompare(b.agendado))
   const esp = FILA.filter(CONTA.pendente), pub = FILA.filter(i => i.published).sort((a, b) => String(b.published.quando || '').localeCompare(String(a.published.quando || '')))
-  const sem7 = ag.filter(i => new Date(i.agendado) - Date.now() <= 7 * 864e5).length, semAprov = ag.filter(i => !i.approved).length
+  const semAprov = ag.filter(i => !i.approved).length
   $('[data-ini-s]').textContent = ag.length ? `O próximo post sai ${quandoRel(ag[0].agendado).toLowerCase()}. ${ag.length === 1 ? 'Só ele está na agenda.' : `Há ${ag.length} posts na agenda.`}` : esp.length ? 'Nada agendado ainda. Revise o que está esperando e escolha quando sai.' : 'Nada agendado ainda. Peça um post à sua IA em Criar.'
   const li = ST?.linkedin || {}
   // números que ajudam a decidir: a semana contra a meta, o que espera você, quando sai o próximo e o que já saiu
-  const ic = d => `<i class="ini-ic" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg></i>`
   const seg = new Date(); seg.setHours(0, 0, 0, 0); seg.setDate(seg.getDate() - ((seg.getDay() + 6) % 7)); const dom = new Date(seg); dom.setDate(seg.getDate() + 7)
   const naSemana = q => q && new Date(q) >= seg && new Date(q) < dom
   const semana = FILA.filter(i => naSemana(i.published?.quando) || (!i.published && naSemana(i.agendado))).length
   const meta = /todo dia/i.test(INI_FREQ) ? 5 : /1 vez/i.test(INI_FREQ) ? 1 : /2 a 3/i.test(INI_FREQ) ? 3 : 0
   const mes = pub.filter(i => String(i.published.quando || '').slice(0, 7) === hoje0().slice(0, 7)).length
-  const faltaC = q => { const m = Math.round((new Date(q) - Date.now()) / 60000); return m < 60 ? `${Math.max(1, m)} min` : m < 1440 ? `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` : `${Math.round(m / 1440)} ${Math.round(m / 1440) === 1 ? 'dia' : 'dias'}` }
-  const chip = (icone, n, rot, view, extra = '', tom = '') => `<button type="button" class="ini-chip glass${tom}" data-view="${view}">${ic(icone)}<span class="ini-chip-c"><b>${n}</b><span>${rot}</span>${extra}</span></button>`
   // uma ação principal no topo: o que espera você; e o perfil incompleto, que deixa tudo mais genérico
   const faltaPf = INI_PF ? [['área', INI_PF.area], ['público', INI_PF.publico], ['objetivo', INI_PF.objetivo]].filter(x => !String(x[1] || '').trim()).map(x => x[0]) : []
-  $('[data-ini-cta]').innerHTML = (esp.length ? `<div class="ini-cta glass"><span><b>${esp.length === 1 ? '1 post esperando você' : `${esp.length} posts esperando você`}</b><small>Leia a prévia e aprove. Nada vai ao ar sem isso.</small></span><button class="btn accent" type="button" data-view="fila">Revisar agora</button></div>` : '')
-    + (faltaPf.length ? `<p class="ini-alerta">Seu perfil está incompleto: falta ${faltaPf.join(', ').replace(/, ([^,]*)$/, ' e $1')}. Sem isso, as sugestões e os textos ficam genéricos. <button class="link" type="button" data-view="perfil">Completar em Estratégia</button></p>` : '')
+  const guia = guiaInicio(faltaPf)
+  $('[data-ini-resumo]').hidden = !!guia && !FILA.length   // números zerados não ajudam quem está começando
+  $('[data-ini-cta]').innerHTML = (guia || '') + (esp.length ? `<div class="ini-cta glass"><span><b>${esp.length === 1 ? '1 post esperando você' : `${esp.length} posts esperando você`}</b><small>Leia a prévia e aprove. Nada vai ao ar sem isso.</small></span><button class="btn accent" type="button" data-view="fila">Revisar agora</button></div>` : '')
+    + (faltaPf.length && !guia ? `<p class="ini-alerta">Seu perfil está incompleto: falta ${faltaPf.join(', ').replace(/, ([^,]*)$/, ' e $1')}. Sem isso, as sugestões e os textos ficam genéricos. <button class="link" type="button" data-view="perfil">Completar em Estratégia</button></p>` : '')
   // repostar: o lembrete criado em "No ar" (Fase 4.4)
   const repost = FILA.filter(i => i.published && RESULT[chaveIt(i)]?.repostar && RESULT[chaveIt(i)].repostar <= hoje0())
   $('[data-ini-cta]').innerHTML += repost.map(i => `<p class="ini-alerta">Hora de repostar "${esc(i.title)}": publicado há 3 meses. Reescreva o gancho e publique de novo. <button class="link" type="button" data-ini-noar>Ver em No ar</button></p>`).join('')
@@ -232,38 +331,29 @@ function desenharInicio() {
     const todos = Object.keys(FMT_TXT).map(k => FMT_TXT[k]), faltou = todos.filter(f => !fmts[f]).slice(0, 2)
     $('[data-ini-cta]').innerHTML += `<div class="ini-retro glass"><b>Sua semana</b><p>${saiu.length ? `${saiu.length === 1 ? 'Saiu 1 post' : `Saíram ${saiu.length} posts`}${meta ? ` de ${meta} da sua meta` : ''}${Object.keys(fmts).length ? ` (${Object.entries(fmts).map(([f, n]) => `${n} ${f.toLowerCase()}`).join(', ')})` : ''}.` : 'Nenhum post saiu nesta semana.'} ${seq > 1 ? `São ${seq} semanas seguidas no ritmo.` : seq === 1 ? 'Primeira semana da sequência.' : ''}${faltou.length ? ` Um formato que ficou de fora: ${faltou.join(' ou ').toLowerCase()}.` : ''}</p><span class="ini-retro-a"><button class="btn sm accent" type="button" data-ini-ideia>Pedir a ideia da próxima semana</button><button class="link soft" type="button" data-ini-retro-ok>Fechar até a próxima semana</button></span></div>`
   }
+  // estilo "ferramenta precisa": quatro números dos últimos 30 dias, comparados com os 30 anteriores
+  const d30 = Date.now() - 30 * 864e5, pubEm = (a, b) => pub.filter(i => { const q = +new Date(i.published.quando); return q >= a && q < b })
+  const ult = pubEm(d30, Infinity), ant = pubEm(d30 - 30 * 864e5, d30), soma = (l, k) => l.reduce((t, i) => t + (RESULT[chaveIt(i)]?.[k] || 0), 0)
+  const anot = l => l.some(i => RESULT[chaveIt(i)]?.impressoes != null)
+  const var_ = (a, b) => !b ? '' : a === b ? '<i class="eq">=</i>' : `<i class="${a > b ? 'up' : 'dn'}">${a > b ? '+' : ''}${Math.round((a - b) / b * 100)}%</i>`
+  const vagas = INI_RD?.rede?.vagas?.length || 0, cand = (INI_RD?.candidaturas || []).length
+  const kpi = (rot, n, extra, attr) => `<button type="button" class="kpi" ${attr}><span>${rot}</span><b>${n}</b><small>${extra}</small></button>`
   $('[data-ini-resumo]').innerHTML =
-    chip('<rect x="3" y="4" width="14" height="13" rx="2.5"/><path d="M3 8h14M7 2.5v3M13 2.5v3M7 12l2 2 4-4"/>', meta ? `${semana}<small>/${meta}</small>` : semana, meta ? 'posts nesta semana (meta do seu perfil)' : 'posts nesta semana', 'calendario', meta ? `<i class="ini-meta"><em style="width:${Math.min(100, Math.round(semana / meta * 100))}%"></em></i>` : '', semana >= meta && meta ? ' ok' : '')
-    + chip('<rect x="3" y="3" width="14" height="14" rx="3"/><path d="m7 10 2 2 4-4.5"/>', esp.length, esp.length === 1 ? 'post esperando você' : 'posts esperando você', 'fila', '', esp.length ? ' warn' : '')
-    + chip('<circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.5 2"/>', ag[0] ? faltaC(ag[0].agendado) : '—', ag[0] ? 'para o próximo post' : 'nada agendado', 'calendario')
-    + chip('<path d="M4 15 8 9l3 3 5-7"/><path d="M12 5h4v4"/>', mes, mes === 1 ? 'post no ar este mês' : 'posts no ar este mês', 'calendario')
+    kpi('Alcance · 30 dias', anot(ult) ? milT(soma(ult, 'impressoes')) : '—', anot(ult) ? (var_(soma(ult, 'impressoes'), soma(ant, 'impressoes')) || 'impressões') : 'anote os números', 'data-ini-noar-ver')
+    + kpi('Conversas · 30 dias', anot(ult) ? soma(ult, 'comentarios') : '—', anot(ult) ? (var_(soma(ult, 'comentarios'), soma(ant, 'comentarios')) || 'comentários') : 'anote os números', 'data-ini-noar-ver')
+    + kpi('Posts no ar · 30 dias', ult.length, var_(ult.length, ant.length) || (meta ? `meta: ${meta} por semana` : 'publicados'), 'data-ini-noar-ver')
+    + kpi('Oportunidades', vagas, cand ? `${cand} ${cand === 1 ? 'candidatura' : 'candidaturas'}` : vagas === 1 ? 'vaga para você' : 'vagas para você', 'data-view="vagas"')
   // o LinkedIn só aparece quando precisa de você
   const liAviso = !li.connected ? `<p class="ini-alerta bad">O LinkedIn não está conectado: nada vai ao ar. <button class="link" data-view="ajustes">Conectar em Ajustes</button></p>` : venceLogo(li) ? `<p class="ini-alerta">O acesso ao LinkedIn vence ${prazo(li.dias)}. Reconecte com um clique para não parar. <button class="link" data-view="ajustes">Reconectar</button></p>` : ''
-  if (INI_AUTO) $('[data-ini-s]').textContent += ' Modo automático ligado: a IA cria e o Vynco aprova e agenda.'
+  if (INI_AUTO) $('[data-ini-s]').textContent += ' Automático ligado.'
   const sb = ST?.standby, avisoLi = liAviso, avisoSb = ag.length && sb?.disponivel && !sb.ligado ? `<p class="ini-alerta">O Vynco só publica com o app aberto. Ligue o modo standby: ele abre com o Windows, fica na bandeja e não perde nenhum horário. <button class="btn sm accent" data-act="standby-ligar">Ligar</button></p>` : ''
   const aviso = avisoLi + avisoSb + (semAprov ? `<p class="ini-alerta">${semAprov === 1 ? '1 post agendado ainda não foi aprovado' : `${semAprov} posts agendados ainda não foram aprovados`} e não vai ao ar assim. <button class="link" data-view="fila">Aprovar em Revisar</button></p>` : '')
-  const falta = q => { const m = Math.round((new Date(q) - Date.now()) / 60000); return m < 60 ? `em ${Math.max(1, m)} min` : m < 24 * 60 ? `em ${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `em ${Math.round(m / 1440)} ${Math.round(m / 1440) === 1 ? 'dia' : 'dias'}` }
-  const hero = $('[data-ini-hero]'), p0 = ag[0]
-  hero.hidden = !p0
-  if (p0) {
-    const leg = (p0.caption || '').split('\n').filter(l => l.trim())
-    hero.innerHTML = `<div class="ini-hero-capa">${capa(p0)}</div>
-      <div class="ini-hero-c"><span class="ini-hero-k">PRÓXIMO POST · ${esc(falta(p0.agendado))}</span>
-        <h2>${esc(leg[0] || p0.title)}</h2>
-        <p>${esc(leg.slice(1).join(' ').slice(0, 180))}${leg.slice(1).join(' ').length > 180 ? '…' : ''}</p>
-        <div class="ini-hero-m"><span class="ini-hero-q"><b>${quandoRel(p0.agendado)}</b></span><span class="ini-tag">${esc(FMT_TXT[p0.formato] || p0.formato || '')}</span><span class="ini-tag ${p0.approved ? 'ok' : 'warn'}">${p0.approved ? 'aprovado · sai sozinho' : 'falta aprovar'}</span></div>
-        <div class="ini-acoes"><button class="btn sm accent" data-ini-abrir="${esc(chaveIt(p0))}">Ver a prévia</button><button class="link" data-ini-dia="${ymd(new Date(p0.agendado))}">Mudar o horário</button></div></div>`
-  }
-  const resto = ag.slice(1, 13), dias = []
-  for (const i of resto) { const d = ymd(new Date(i.agendado)); let g = dias.find(x => x.d === d); if (!g) dias.push(g = { d, itens: [] }); g.itens.push(i) }
-  const diaTxt = d => { const n = Math.round((new Date(d + 'T12:00') - new Date(hoje0() + 'T12:00')) / 864e5), dt = new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' }); return n === 0 ? `Hoje · ${dt}` : n === 1 ? `Amanhã · ${dt}` : dt }
-  $('[data-ini-feed-t]').textContent = p0 ? 'Depois dele' : 'Vai ao ar'
-  $('[data-ini-feed]').innerHTML = ag.length ? aviso + (resto.length ? dias.map(g => `<div class="ini-dia"><h3 class="ini-dia-t">${esc(diaTxt(g.d))}<small>${g.itens.length} ${g.itens.length === 1 ? 'post' : 'posts'}</small></h3>${g.itens.map(i => `<div class="ini-post">
-      <div class="ini-quando"><span class="ini-dot${i.approved ? '' : ' warn'}"></span><b>${new Date(i.agendado).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</b><small>${esc(i.title)} · ${i.approved ? 'aprovado, sai sozinho' : 'falta aprovar'}</small></div>
-      ${cartaoFeed(i, { quandoTxt: quandoCurto(i.agendado) })}
-      <div class="ini-acoes"><button class="btn sm" data-ini-abrir="${esc(chaveIt(i))}">Abrir em Revisar</button><button class="link" data-ini-dia="${ymd(new Date(i.agendado))}">Mudar o horário</button></div>
-    </div>`).join('')}</div>`).join('') : '<p class="fine">Só o post acima está na agenda por enquanto.</p>') + (ag.length > 13 ? `<p class="fine ini-mais">E mais ${ag.length - 13} depois desses. <button class="link" data-view="calendario">Ver tudo na Agenda</button></p>` : '') : ''
-  if (!ag.length) $('[data-ini-feed]').innerHTML = `<div class="empty glass"><h3>Nada agendado.</h3><p>${esp.length ? 'Você tem posts esperando. Aprove e escolha o dia: eles aparecem aqui como vão ficar no feed.' : 'Quando você agendar um post, ele aparece aqui exatamente como vai ficar no feed.'}</p><div class="cta small">${esp.length ? '<button class="btn sm accent" data-view="fila">Revisar agora</button>' : '<button class="btn sm accent" data-view="rotinas">Criar um post</button>'}</div></div>`
+  $('[data-ini-hero]').hidden = true
+  const hora = q => new Date(q).toLocaleString('pt-BR', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(/\./g, '')
+  $('[data-ini-feed]').innerHTML = aviso + (ag.length ? `<div class="ini-tab">${ag.slice(0, 6).map(i => `<button type="button" class="ini-row" data-ini-abrir="${esc(chaveIt(i))}"><span class="q">${esc(hora(i.agendado))}</span><span class="t">${esc(i.title)}</span><span class="f">${esc(FMT_TXT[i.formato] || '')}</span><span class="ini-tag ${i.approved ? 'ok' : 'warn'}">${i.approved ? 'aprovado' : 'falta aprovar'}</span></button>`).join('')}</div>${ag.length > 6 ? `<button class="link soft ini-mais" type="button" data-view="calendario">E mais ${ag.length - 6} na agenda</button>` : ''}`
+    : `<p class="ini-vazio">Nada agendado. ${esp.length ? 'Aprove o que está esperando e escolha o dia.' : 'Peça um post à sua IA ou ligue um modelo.'}</p>`)
+  $('[data-ini-posts]').innerHTML = pub.length ? `<div class="ini-tab"><div class="ini-row cab" aria-hidden="true"><span class="q">Quando</span><span class="t">Post</span><span class="n">Alcance</span><span class="n">Coment.</span></div>${pub.slice(0, 5).map(i => { const r = RESULT[chaveIt(i)] || {}; return `<button type="button" class="ini-row" data-ini-noar-ver><span class="q">${i.published.quando ? esc(new Date(i.published.quando).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '')) : '—'}</span><span class="t">${esc(i.title)}</span><span class="n">${r.impressoes != null ? milT(r.impressoes) : '—'}</span><span class="n">${r.comentarios ?? '—'}</span></button>` }).join('')}</div>`
+    : '<p class="ini-vazio">Os posts publicados aparecem aqui, com alcance e comentários.</p>'
   $('[data-ini-esperando]').innerHTML = `<header class="ed-box-h"><h3>Esperando você</h3><span class="tag">${esp.length}</span></header>${esp.length ? `<div class="ini-mini">${esp.slice(0, 4).map(i => `<button type="button" class="ini-mini-it" data-ini-abrir="${esc(chaveIt(i))}" title="${esc(i.title)}">${capa(i)}</button>`).join('')}</div><button class="btn sm accent" data-view="fila">Revisar agora</button>` : '<p class="fine">Nada para revisar. Quando a sua IA terminar um post, ele aparece aqui.</p>'}`
   const rots = INI_ROT.map(r => ({ r, q: proximaRotina(r) })).filter(x => x.q).sort((a, b) => a.q - b.q)
   $('[data-ini-rotinas]').innerHTML = `<header class="ed-box-h"><h3>A sua IA vai criar</h3><button class="link" type="button" data-view="rotinas">Criar</button></header>${rots.length ? `<ul class="ini-lista">${rots.slice(0, 4).map(x => `<li><b>${esc(x.r.titulo)}</b><small>${quandoRel(x.q)} · vai para Revisar</small></li>`).join('')}</ul>` : '<p class="fine">Nenhum modelo se repete sozinho. Em Criar, "Repetir" escolhe os dias e a hora.</p>'}<p class="fine">Criar usa a sua IA (e os créditos dela). Publicar o que já está aprovado e agendado não usa: só precisa do Vynco aberto.</p>`

@@ -12,13 +12,18 @@ const RECURSOS = path.resolve(process.env.VYNCO_RECURSOS || path.join(__dirname,
 const CASA = path.resolve(process.env.VYNCO_HOME || RECURSOS)
 // onde a IA escreve: uma atualização nunca sobrescreve um arquivo que já existe aqui
 const DO_USUARIO = [['engine', 'dailyui', 'dias'], ['engine', 'noticias', 'pautas']].map(p => path.join(...p))
+// as ferramentas do pacote (centenas de MB) ficam só nos recursos do app: copiar para Documentos (às vezes no OneDrive) trava a abertura
+const FERRAMENTAS = path.join(RECURSOS, 'ferramentas')
+process.env.VYNCO_FERRAMENTAS = FERRAMENTAS
+// só o que o app leva (a mesma lista do tauri.conf.json): rodando do código (npm run dev), não copia .git, config/, workspace/ etc. do projeto
+const ITENS = new Set(['app', 'engine', 'prompts', 'agent', 'examples', 'package.json', 'LICENSE'])
 
 function sincronizar() {
   if (CASA === RECURSOS) return
   fs.mkdirSync(CASA, { recursive: true })
   fs.cpSync(RECURSOS, CASA, {
     recursive: true, force: true, preserveTimestamps: true,
-    filter: (de, para) => { const rel = path.relative(RECURSOS, de); return !(DO_USUARIO.some(p => rel.startsWith(p + path.sep)) && fs.existsSync(para)) },
+    filter: (de, para) => { const rel = path.relative(RECURSOS, de); if (rel && !ITENS.has(rel.split(path.sep)[0])) return false; if (rel === 'ferramentas' || rel.startsWith('ferramentas' + path.sep)) return false; return !(DO_USUARIO.some(p => rel.startsWith(p + path.sep)) && fs.existsSync(para)) },
   })
 }
 

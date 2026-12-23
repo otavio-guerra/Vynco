@@ -61,7 +61,7 @@ Regras:
 - Não invente pasta, tema nem horário que a pessoa não disse. Use "duvida" só quando for impossível fazer sem a resposta (ex.: pediu fotos sem dizer a pasta). Horário de publicação não é essencial: sem ele, o post fica sem horário. Não peça para confirmar o que ela já disse.
 - videoPrompt e imagemPrompt: em inglês, descrevendo a cena, sem texto escrito, sem logos e sem pessoas reais identificáveis.
 Responda SOMENTE com um bloco JSON neste formato:
-{"resumo":"uma frase do que vai ser feito","formato":"texto","tema":"","pasta":null,"quantasFotos":3,"videoPrompt":null,"imagemPrompt":null,"quando":null,"repetir":null,"horaPublicar":null,"duvida":null}
+{"resumo":"uma frase do que vai ser feito","porque":"uma frase: por que esse formato e esse horário","formato":"texto","tema":"","pasta":null,"quantasFotos":3,"videoPrompt":null,"imagemPrompt":null,"quando":null,"repetir":null,"horaPublicar":null,"duvida":null}
 - quando: "AAAA-MM-DDTHH:MM" (horário local) para o post ir ao ar, ou null se ela não disse.
 - repetir: null, ou {"dias":[1,2,3,4,5],"hora":"08:00"} quando ela pede que se repita (hora = quando criar; use 08:00 se ela não disser).
 - horaPublicar: numa repetição, "HH:MM" em que cada post deve ir ao ar (null se ela não disse).`
@@ -70,11 +70,12 @@ Responda SOMENTE com um bloco JSON neste formato:
 // o que a IA devolveu, só com valores válidos
 function limpar(r = {}) {
   const pl = {
-    resumo: txt(r.resumo, 240), formato: FORMATOS[r.formato] ? r.formato : 'texto', tema: txt(r.tema, 200),
+    resumo: txt(r.resumo, 240), porque: r.porque ? txt(r.porque, 280) : null, formato: FORMATOS[r.formato] ? r.formato : 'texto', tema: txt(r.tema, 200),
     pasta: r.pasta ? txt(r.pasta, 400).replace(/^["']|["']$/g, '') : null,
     quantasFotos: Math.max(1, Math.min(9, parseInt(r.quantasFotos, 10) || 3)),
     videoPrompt: r.videoPrompt ? txt(r.videoPrompt, 1500) : null, imagemPrompt: r.imagemPrompt ? txt(r.imagemPrompt, 1500) : null,
     quando: null, repetir: null, horaPublicar: HHMM(r.horaPublicar), duvida: r.duvida ? txt(r.duvida, 240) : null,
+    estrutura: require('./formatos.js').ESTRUTURAS.includes(r.estrutura) ? r.estrutura : null,   // null = o Vynco varia sozinho
   }
   if (r.quando) { const d = new Date(String(r.quando)); if (!isNaN(d)) pl.quando = d.toISOString() }
   if (r.repetir && Array.isArray(r.repetir.dias)) {
@@ -191,6 +192,7 @@ function ajustar(id, m = {}) {
   if ('quando' in m) pl.quando = m.quando || null
   if ('repetir' in m) pl.repetir = m.repetir || null
   if ('horaPublicar' in m) pl.horaPublicar = m.horaPublicar || null
+  if ('estrutura' in m) pl.estrutura = m.estrutura || null
   if (m.limparDuvida) pl.duvida = null
   const novo = limpar({ ...pl, quando: pl.quando ? new Date(pl.quando).toString() !== 'Invalid Date' ? pl.quando : null : null })
   novo.resumo = pl.resumo; novo.duvida = pl.duvida || null
@@ -211,8 +213,9 @@ function instrucoes(p, alvo, extra) {
 O pedido, nas palavras dela: """${p.texto}"""
 O que o Vynco entendeu: ${pl.resumo || '-'}${pl.tema ? `\nTema: ${pl.tema}` : ''}
 Não invente fatos, números, datas, falas, clientes ou resultados. Se precisar de um detalhe pessoal que não está no perfil${pl.formato === 'fotos' ? ' nem nas fotos' : ''}, deixe entre colchetes para ela completar, como [conte aqui o resultado].
-Não repita assuntos já publicados (workspace/publicados.json).${extra.anteriores && extra.anteriores.length ? `\nPosts anteriores desta mesma repetição (continue a história, sem repetir): ${extra.anteriores.map(t => `"${t}"`).join(', ')}.` : ''}`
-  const fim = '\nTermine dizendo o título e "Pronto para aprovação no Vynco." Não publique nada.'
+Não repita assuntos já publicados (workspace/publicados.json).
+${require('./formatos.js').bloco({ estrutura: pl.estrutura }).texto}${extra.anteriores && extra.anteriores.length ? `\nPosts anteriores desta mesma repetição (continue a história, sem repetir): ${extra.anteriores.map(t => `"${t}"`).join(', ')}.` : ''}`
+  const fim = '\nNo fim da resposta, escreva uma linha começando com "POR QUE:" explicando em até 2 frases por que escolheu esse tema, esse gancho e esse formato, com base no perfil. Depois diga o título e "Pronto para aprovação no Vynco." Não publique nada.'
   const post = `- legenda.txt: o post completo (até 1.300 caracteres), seguindo a skill vynco-legendas;
 - post.json: {"titulo": "<um título curto para a pessoa achar o post>", "rascunho": false}.`
   if (pl.formato === 'carrossel') return `${comum}
@@ -276,14 +279,16 @@ async function fazer(p, rep = null) {
     pr.stdout.on('data', d => { saida += d; if (saida.length > 4e6) saida = saida.slice(-2e6); out.write(d) })
     pr.stderr.on('data', d => { erro += d; out.write(d) })
     pr.on('error', e => { erro += e.message })
-    pr.on('close', code => {
+    pr.on('close', async code => {
       out.end(); delete PROC[p.id]
       const x = pedido(p.id) || p; if (x.estado === 'cancelado') return
       const u = AG.lerUso(ag, saida, fs.readFileSync(arq, 'utf8'))
       const esc = AG.escolhaPub(ag).criar
       x.uso = { ...(x.uso || {}), escrever: { ia: AG.AGENTES[ag].nome, modelo: u.uso.modelo || esc.modelo || null, ...u.uso } }
       x.log = path.relative(C.WS, log)
+      const pq = /POR QU[EÊ]:\s*(.+)/i.exec(u.texto || saida || ''); if (pq) x.porque = pq[1].replace(/[*_`]/g, '').trim().slice(0, 400)
       if (code !== 0 || u.erro) return salvar({ ...x, estado: 'falhou', fim: Date.now(), erro: `A IA não terminou: ${(u.erro || erro || saida).trim().split('\n').pop().slice(0, 200) || 'erro ' + code}` })
+      if (alvo.kind === 'noticias') { const r = await exportarCarrossel(alvo.id); if (r) x.passos.push({ t: Date.now(), texto: r }) }
       const naFila = H.queue().find(i => i.kind === alvo.kind && i.id === alvo.id)
       if (!naFila) return salvar({ ...x, estado: 'falhou', fim: Date.now(), erro: 'A IA terminou, mas o post não apareceu em Revisar. Veja o registro.' })
       if (rep) { rep.posts = [...(rep.posts || []), { quando: Date.now(), titulo: naFila.title, kind: alvo.kind, id: alvo.id }].slice(-30); salvarRep(rep) }
@@ -300,6 +305,15 @@ async function fazer(p, rep = null) {
     if (rep && e.pular) { avisarH(false, rep.texto, 'Hoje não teve foto nova na pasta, então a repetição pulou o post.'); return salvar({ ...p, estado: 'pulado', fim: Date.now(), erro: e.message }) }
     return salvar({ ...p, estado: 'falhou', fim: Date.now(), erro: e.message })
   }
+}
+// o carrossel precisa do Edge para virar PNG e PDF; algumas IAs (ex.: ChatGPT/Codex) rodam numa caixa que não abre o Edge,
+// então o Vynco exporta sozinho quando os slides existem e as imagens não
+function exportarCarrossel(id) {
+  const ws = C.ws('noticias'), png = path.join(ws, 'png', id), svg = path.join(ws, 'svg', id)
+  const tem = d => fs.existsSync(d) && fs.readdirSync(d).some(f => f.endsWith(d === png ? '.png' : '.svg'))
+  if (!tem(svg) || (tem(png) && fs.existsSync(path.join(ws, 'pdf', id + '.pdf')))) return Promise.resolve(null)
+  return new Promise(ok => require('child_process').execFile(process.execPath, [path.join(C.ROOT, 'engine', 'noticias', 'exportar.js'), id], { cwd: C.ROOT, timeout: 180000 },
+    (e, out, err) => ok(e ? `Não consegui exportar os slides: ${String(err || e.message).trim().split('\n').pop().slice(0, 160)}` : 'O Vynco exportou os slides em PNG e PDF.')))
 }
 function rascunho(pasta, sim) { const f = path.join(pasta, 'post.json'), j = ler(f, {}); j.rascunho = !!sim; try { fs.writeFileSync(f, JSON.stringify(j, null, 2), 'utf8') } catch { } }
 
@@ -390,4 +404,4 @@ function estado() {
   return { pedidos: l, repeticoes: reps, formatos: FORMATOS, ia: ag ? { principal: AG.AGENTES[ag].nome, barata: AG.nomeBarato(ag) } : null }
 }
 
-module.exports = { ligar, entender, ajustar, confirmar, cancelar, apagar, estado, rodarRepeticoes, mudarRep, conferir, limpar, FORMATOS }
+module.exports = { exportarCarrossel, ligar, entender, ajustar, confirmar, cancelar, apagar, estado, rodarRepeticoes, mudarRep, conferir, limpar, FORMATOS }
