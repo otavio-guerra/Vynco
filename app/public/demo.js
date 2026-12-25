@@ -192,8 +192,8 @@ async function apiDemo(path, data) {
       return { meta: D.int.meta, hoje: D.int.dias[hoje] || 0, sequencia: seq, semana: Array.from({ length: 7 }, (_, i) => { const x = new Date(Date.now() - (6 - i) * 864e5).toISOString().slice(0, 10); return { dia: x, n: D.int.dias[x] || 0 } }), ideias: D.int.ideias, buscas: D.int.buscas, ideiasEm: D.int.ideiasEm || null, perfil: { area: D.perfil.area, temas: D.perfil.temas }, job: D.int.job }
     }
     case '/api/atualizacao': {
-      D.att = D.att || { atual: '0.21.0', procurada: new Date().toISOString(), avisar: true, erro: null, download: null,
-        nova: { versao: '0.21.0', nome: 'Vynco 0.21.0 beta (exemplo)', publicada: new Date(Date.now() - 864e5).toISOString(), tamanho: 31702947, instalavel: true, pagina: 'https://github.com/otavio-guerra/Vynco/releases/latest',
+      D.att = D.att || { atual: '0.21.1', procurada: new Date().toISOString(), avisar: true, erro: null, download: null,
+        nova: { versao: '0.21.1', nome: 'Vynco 0.21.1 beta (exemplo)', publicada: new Date(Date.now() - 864e5).toISOString(), tamanho: 31702947, instalavel: true, pagina: 'https://github.com/otavio-guerra/Vynco/releases/latest',
           notas: '**Demonstração:** esta versão é de exemplo.\n\n- Peça à sua IA, no Início\n- Plano conferido antes de gastar\n- Gasto real de tokens em cada pedido' } }
       if (q.searchParams.get('procurar') === 'agora') D.att.procurada = new Date().toISOString()
       if (D.att.download?.fase === 'baixando') { D.att.download.feito = Math.min(D.att.download.total, D.att.download.feito + 6e6); if (D.att.download.feito >= D.att.download.total) D.att.download.fase = 'pronto' }

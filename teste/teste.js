@@ -4,7 +4,8 @@
 //  2. nomes repetidos no topo dos scripts da tela (eles dividem o mesmo escopo: um nome repetido derruba o arquivo seguinte)
 //  3. texto de fora (IA, web, perfil) entrando no HTML sem esc() (aviso)
 //  4. as regras da aprovação automática, o pedido de mudança pelo Telegram (celular.js) e o registro de publicados (registro.js)
-//  5. a demo no Edge do Windows, invisível: abre as 10 telas no computador e no celular,
+//  5. o OpenCode do pacote chamado sem o serviço de fundo (ele trava o opencode.exe e a atualização)
+//  6. a demo no Edge do Windows, invisível: abre as 10 telas no computador e no celular,
 //     procura erros no console e rolagem para o lado. Não chama a API de verdade: é a demonstração.
 const fs = require('fs')
 const os = require('os')
@@ -58,6 +59,13 @@ function automatico() {
     const c = spawnSync(process.execPath, [path.join(__dirname, arq)], { encoding: 'utf8' })
     c.status === 0 ? ok(t) : erro(`${arq}: ` + (c.stderr || c.stdout).trim().slice(0, 300))
   }
+}
+
+function openCode() {
+  console.log('\n5. OpenCode sem serviço de fundo')
+  const { preparar, PACOTE } = require('../engine/agentes.js'), so = (bin, args) => preparar(bin, args).args.join(' ')
+  so(path.join(PACOTE, 'opencode', 'opencode.exe'), ['models']) === '--standalone models' ? ok('o do pacote fecha junto com o pedido') : erro('o OpenCode do pacote deixaria um serviço aberto')
+  so(path.join(os.tmpdir(), 'opencode.exe'), ['models']) === 'models' && so(path.join(PACOTE, 'npm', 'claude.exe'), ['-p']) === '-p' ? ok('outro OpenCode e as outras IAs ficam como estavam') : erro('a opção do OpenCode vazou para outro programa')
 }
 
 // ---------------------------------------------------------------- navegador (Edge invisível + protocolo DevTools, sem dependências)
@@ -115,7 +123,7 @@ const CLICAR = telas => `(async () => {
   return JSON.stringify(r)
 })()`
 async function navegador() {
-  console.log('\n5. Demo no navegador (computador e celular)')
+  console.log('\n6. Demo no navegador (computador e celular)')
   const bin = acharEdge(); if (!bin) return aviso('Edge ou Chrome não encontrado: pulei o teste no navegador')
   const srv = await servir(), porta = 9300 + Math.floor(Math.random() * 500), pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'vynco-teste-'))
   const nav = spawn(bin, ['--headless=new', `--remote-debugging-port=${porta}`, `--user-data-dir=${pasta}`, '--no-first-run', '--disable-extensions', '--mute-audio', 'about:blank'], { stdio: 'ignore', windowsHide: true })
@@ -146,7 +154,7 @@ async function navegador() {
 
 ;(async () => {
   console.log('Vynco · teste antes da versão')
-  sintaxe(); nomesRepetidos(); semEsc(); automatico()
+  sintaxe(); nomesRepetidos(); semEsc(); automatico(); openCode()
   if (!process.argv.includes('--sem-navegador')) await navegador()
   console.log(`\n${falhas ? `${falhas} erro(s)` : 'Tudo certo'}${avisos ? `, ${avisos} aviso(s)` : ''}.`)
   process.exit(falhas ? 1 : 0)

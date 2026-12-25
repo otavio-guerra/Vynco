@@ -40,7 +40,11 @@ function achar(nome) {
 }
 // no Windows, .cmd (instalados pelo npm) só rodam com shell; aí cada argumento precisa de aspas
 const aspas = a => /[\s"&|<>^%]/.test(a) ? '"' + String(a).replace(/"/g, '""') + '"' : String(a)
+// o OpenCode 2 abre um serviço que continua ligado depois do Vynco e trava o opencode.exe (a atualização não troca o arquivo).
+// Com --standalone o servidor fecha junto com o pedido. Só no do pacote: um OpenCode de outra versão pode não conhecer a opção.
+const semServico = (bin, args) => path.dirname(bin) === path.join(PACOTE, 'opencode') ? ['--standalone', ...args] : args
 function preparar(bin, args) {
+  args = semServico(bin, args)
   const shell = IS_WIN && /\.cmd$/i.test(bin)
   return shell ? { cmd: aspas(bin), args: args.map(aspas), shell: true } : { cmd: bin, args, shell: false }
 }
@@ -54,7 +58,7 @@ function rodar(bin, args, { stdin, timeout = 30000, cwd = ROOT } = {}) {
 function soltar(bin, args, o = {}) { const p = preparar(bin, args); return spawn(p.cmd, p.args, { cwd: ROOT, windowsHide: true, shell: p.shell, ...o }) }
 // abre um console visível (plano B quando o login precisa de terminal)
 function console_(titulo, bin, args) {
-  const linha = [aspas(bin), ...args.map(aspas)].join(' ')
+  const linha = [aspas(bin), ...semServico(bin, args).map(aspas)].join(' ')
   if (IS_WIN) spawn('cmd.exe', ['/c', 'start', `"${titulo}"`, 'cmd', '/k', linha], { cwd: ROOT, detached: true, stdio: 'ignore', windowsVerbatimArguments: true }).unref()
   else spawn('sh', ['-c', linha], { cwd: ROOT, detached: true, stdio: 'ignore' }).unref()
 }
@@ -506,4 +510,4 @@ function executar(id, arq) {
   return p
 }
 
-module.exports = { restaurar, testar, BARATO, nomeBarato, lerUso, executar, ESCOLHA, ESFORCOS, modelosDe, salvarEscolha, escolhaPub, AGENTES, ROTINAS, lista, status, login, job, cancelar, enviarCodigo, sincronizar, estadoSync, cancelarSync, rotina, agendamento, achar, abrirUrl, perguntar }
+module.exports = { preparar, PACOTE, restaurar, testar, BARATO, nomeBarato, lerUso, executar, ESCOLHA, ESFORCOS, modelosDe, salvarEscolha, escolhaPub, AGENTES, ROTINAS, lista, status, login, job, cancelar, enviarCodigo, sincronizar, estadoSync, cancelarSync, rotina, agendamento, achar, abrirUrl, perguntar }

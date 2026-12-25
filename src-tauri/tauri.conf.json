@@ -36,7 +36,7 @@
     },
     "windows": {
       "webviewInstallMode": { "type": "downloadBootstrapper" },
-      "nsis": { "installMode": "currentUser" }
+      "nsis": { "installMode": "currentUser", "languages": ["PortugueseBR"], "customLanguageFiles": { "PortugueseBR": "nsis/PortugueseBR.nsh" }, "installerHooks": "nsis/ganchos.nsh" }
     }
   }
 }

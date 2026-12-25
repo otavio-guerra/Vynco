@@ -1,6 +1,6 @@
 {
   "name": "vynco",
-  "version": "0.21.0",
+  "version": "0.21.1",
   "description": "Vynco: motor de conteúdo para LinkedIn. A sua IA gera posts, Daily UI e carrosséis no seu design system, o Desigma monta o projeto e um painel local cuida da aprovação e da publicação.",
   "private": true,
   "license": "MIT",
