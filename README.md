@@ -41,6 +41,11 @@ O Vynco é um motor de conteúdo para LinkedIn, para qualquer profissão:
 - **Uma rotina por tipo de post.** Notícia, dica de UX, projeto e bastidor podem se repetir em dias e horas diferentes. Tudo continua esperando a sua aprovação.
 - **career-ops no Vynco.** Se a pasta do [career-ops](https://github.com/career-ops-hq/career-ops) estiver neste PC, o Início avisa quando há kits prontos ou vagas novas, e a aba **Candidaturas** mostra os dois. Só leitura: quem envia é você.
 - **Números do LinkedIn.** Importe a planilha de análises na hora ou ligue a leitura automática da pasta Downloads.
+- **Sua IA em qualquer tela (tecla `I`).** Os pedidos, os planos e o que espera você ficam numa gaveta só, com 3 ideias de post por dia, feitas a partir do seu perfil. No editor, ela ajusta o texto: mais curto, mais pessoal, mais claro, outra estrutura ou 3 ganchos, sempre com Desfazer.
+- **GIF animado no Estúdio.** Modelos desenhados com as cores do seu perfil, com prévia ao vivo, sem IA e sem créditos.
+- **Avisos no celular (Telegram).** Ligue um bot seu em **Ajustes → Avisos no celular**. O Vynco conta o que foi ao ar e manda o post que ficou segurado, com botão para publicar. Escreva o que quer mudar, e a sua IA devolve uma versão nova.
+- **Agenda que não repete post.** Se o registro do que já saiu não puder ser lido, a agenda para e avisa, em vez de publicar de novo.
+- **Telas mais fáceis de ler.** Contraste corrigido, agenda e filtros que cabem no celular e agenda melhor para leitor de tela.
 
 ## Novidades da 0.20
 - **Tudo já vem no instalador.** O OpenCode (IA grátis, sem assinatura), o Real-ESRGAN (melhorar imagens no seu PC, grátis) e o npm (para instalar Codex, Gemini, Copilot e Qwen sem o Node.js) vêm dentro do Vynco. Cada um sai do site oficial, numa versão fixa e conferida pela impressão digital.
@@ -243,7 +248,7 @@ Depois é seguir a entrada. Para mudar caminhos à mão, copie `config/engine.co
 O app desktop é uma janela nativa do Windows (WebView2) em volta do mesmo painel. Não há uma segunda interface: o que funciona no `npm start` funciona no app.
 
 - **Desenvolver:** `npm run desktop:dev` abre a janela nativa apontando para o servidor local (`npm start`, em `127.0.0.1:4800`). Também dá para continuar só no navegador, como sempre.
-- **Gerar o instalador:** `npm run desktop:build` cria `src-tauri/target/release/bundle/nsis/Vynco_<versão>_x64-setup.exe` (cerca de 30 MB). A instalação é por usuário, em `%LOCALAPPDATA%Vynco`, sem pedir administrador, e baixa o WebView2 se faltar. Para instalar sem perguntas: `Vynco_<versão>_x64-setup.exe /S`.
+- **Gerar o instalador:** `npm run desktop:build` cria `src-tauri/target/release/bundle/nsis/Vynco_<versão>_x64-setup.exe` (cerca de 173 MB, com as ferramentas do pacote). A instalação é por usuário, em `%LOCALAPPDATA%\Vynco`, sem pedir administrador, e baixa o WebView2 se faltar. Para instalar sem perguntas: `Vynco_<versão>_x64-setup.exe /S`.
 - **Precisa, só para compilar:** Rust (rustup), Visual Studio Build Tools com C++ e Node 22.13 ou mais novo. Quem instala o Vynco não precisa de nada disso.
 
 Como o app funciona por dentro:
@@ -270,6 +275,7 @@ O `Vynco.exe` portátil (`npm run exe`) continua existindo, para quem prefere n�
 - **Arquivos do workspace** (`/files/`) só abrem para o próprio painel (`Cross-Origin-Resource-Policy` e `Sec-Fetch-Site`) e nunca fora da pasta `workspace`.
 - **Versão desktop:** a janela não tem acesso às funções do sistema. Ela só pode arrastar, minimizar, maximizar e fechar a si mesma (permissões do Tauri em `src-tauri/capabilities/default.json`); tudo o mais passa pelo painel local, com as mesmas proteções. O botão direito não abre o menu do navegador e os atalhos de navegador (ferramentas de desenvolvedor, recarregar, imprimir) ficam desligados.
 - **Modo automático:** quem aprova é o Vynco, com a chave dele, e só depois de conferir o post. A IA continua sem acesso à aprovação, e cada post fica um tempo na agenda para você vetar.
+- **Avisos no celular** (`engine/telegram.js`): vêm desligados. O bot é seu, o token fica no cofre e só a conversa pareada com o código de Ajustes é ouvida. O Vynco é que pergunta ao Telegram: nenhuma porta é aberta no seu computador. O toque em "Publicar" vale como a sua aprovação, só para o post que você viu: se ele mudar depois do aviso, o botão não publica. O texto e a peça desses posts passam pelos servidores do Telegram.
 
 **Segredos**
 - **Cofre** (`engine/segredos.js`): o token e as chaves do LinkedIn, a chave do Magnific e a chave das aprovações ficam em `config/segredos.dat`, cifrado com a DPAPI do Windows. Só o seu usuário, neste computador, consegue abrir. O app nunca devolve segredos para a tela, e o campo da chave é limpo assim que ela é salva.
