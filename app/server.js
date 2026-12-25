@@ -8,8 +8,10 @@ const http = require('http')
 const crypto = require('crypto')
 const { spawn, execFile } = require('child_process')
 const C = require('../engine/config.js')
+const J = require('../engine/json.js')
 const AG = require('../engine/agentes.js')
 const S = require('../engine/segredos.js')
+const CELULAR = require('../engine/telegram.js')
 const CONTAS = require('../engine/linkedin/contas.js')
 const PUB_LI = require('../engine/linkedin/publicar.js')
 const BIBLIOTECA = require('../engine/midia.js')
@@ -183,6 +185,9 @@ async function publicarItem(it) {
   if (!it.approved) return [400, { erro: 'Aprove o post antes de publicar.' }]
   if (!APROV.valida(it._ok, it.kind, it.id, it._legenda, it._arquivos, { completa: true })) return [409, { erro: 'O post mudou depois da aprovação. Olhe a prévia de novo e aprove outra vez.' }]
   if (it.published) return [409, { erro: 'Esse post já foi publicado.' }]
+  // a fila mostra tudo como inédito quando o registro não abre: aqui não pode passar
+  try { PUB_LI.historico() } catch (e) { return [503, { erro: `${e.message} Não publiquei, para não repetir um post.` }] }
+  if (PEDIDOS.mexendo(it.kind, it.id)) return [400, { erro: 'A sua IA ainda está mudando este post.' }]
   if (!linkedinStatus().connected) return [400, { erro: 'Conecte o LinkedIn antes.' }]
   if (it.caracteres > PUB_LI.LIMITE) return [400, { erro: `O texto tem ${it.caracteres} caracteres; o LinkedIn aceita até ${PUB_LI.LIMITE}.` }]
   if (it.rascunho) return [400, { erro: 'Este post ainda é rascunho: envie para aprovação antes.' }]
@@ -195,20 +200,26 @@ async function publicarItem(it) {
 // ---------------------------------------------------------------- agenda: { "kind:id": "2026-11-10T12:00:00.000Z" }
 // O Vynco publica no horário só o que já está aprovado e só enquanto o app estiver aberto (se estiver fechado, publica ao abrir).
 const AGENDA = () => C.ws('agenda.json')
-const agenda = () => readJSON(AGENDA(), {})
+const agenda = () => readJSON(AGENDA(), {})   // para mostrar; quem grava ou publica usa agendaCerta, que para se o arquivo estiver quebrado
+const agendaCerta = () => J.lerCerto(AGENDA(), {})
 const AVISOS = []   // o que a agenda e as rotinas fizeram ou não conseguiram fazer (aparece no app e no post)
 let AVISO_N = 0
-const avisar = a => { AVISOS.unshift({ n: ++AVISO_N, quando: new Date().toISOString(), ...a }); AVISOS.splice(20) }
+const avisar = a => { AVISOS.unshift({ n: ++AVISO_N, quando: new Date().toISOString(), ...a }); AVISOS.splice(20); if (!process.env.ENGINE_DEMO) CELULAR.avisar(a).catch(e => console.error('Vynco (celular):', e.message)) }
 function agendar(kind, id, quando) {
-  const a = agenda(), k = `${kind}:${id}`
+  const a = agendaCerta(), k = `${kind}:${id}`
   if (quando) { const d = new Date(quando); if (isNaN(d)) throw new Error('data inválida'); a[k] = d.toISOString() } else delete a[k]
-  fs.mkdirSync(path.dirname(AGENDA()), { recursive: true }); fs.writeFileSync(AGENDA(), JSON.stringify(a, null, 2))
+  J.gravar(AGENDA(), a)
   return a
 }
-let publicandoAgenda = false
+let publicandoAgenda = false, agendaParada = null
 async function rodarAgenda() {
   if (publicandoAgenda) return
-  const a = agenda(), agora = Date.now()
+  let a; const agora = Date.now()
+  // agenda ou registro que não abre: espera com tudo na agenda e avisa uma vez
+  try { a = agendaCerta(); PUB_LI.historico(); agendaParada = null } catch (e) {
+    if (agendaParada !== e.message) avisar({ ok: false, titulo: 'A agenda parou', texto: `${e.message} Nada sai no horário até isso ser resolvido, para não repetir posts.` })
+    agendaParada = e.message; return
+  }
   const vencidos = Object.entries(a).filter(([, q]) => new Date(q).getTime() <= agora)
   if (!vencidos.length) return
   publicandoAgenda = true
@@ -218,7 +229,7 @@ async function rodarAgenda() {
       if (!it || it.published) { agendar(kind, id, null); continue }
       if (!it.approved || it.rascunho) { avisar({ ok: false, titulo: it.title, chave: k, texto: 'Chegou o horário, mas o post não estava aprovado, então não foi publicado. Aprove e escolha outro horário.' }); agendar(kind, id, null); continue }
       const [code, r] = await publicarItem(it)
-      if (code === 200) { agendar(kind, id, null); avisar({ ok: true, titulo: it.title, chave: k, texto: 'Publicado no horário agendado.', link: r.link }) }
+      if (code === 200) { agendar(kind, id, null); avisar({ ok: true, titulo: it.title, chave: k, texto: `Publicado no horário agendado.${r.semRegistro ? ` Mas não consegui anotar no registro: não publique este de novo. (${r.semRegistro})` : ''}`, link: r.link }) }
       else if (code === 409) agendar(kind, id, null)
       else { agendar(kind, id, null); avisar({ ok: false, titulo: it.title, chave: k, texto: `Não consegui publicar no horário: ${r.erro || 'erro'}. Ele saiu da agenda: confira e agende de novo.` }) }
     }
@@ -319,6 +330,16 @@ function autoAprovar(rid, antes) {
     agendar(it.kind, it.id, q.toISOString()); ocupados.push(q.toISOString())
     avisar({ ok: true, titulo: it.title, chave: `${it.kind}:${it.id}`, texto: `Criado, conferido e aprovado pelo modo automático. Sai ${q.toLocaleString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Para vetar, abra o post e tire da agenda.` })
   }
+}
+// repetição com `auto`: confere, aprova e agenda para hoje; devolve o horário ou lança o motivo
+function aprovarRepeticao(kind, id, { formato: pedido, hora }) {
+  const it = findItem(kind, id)
+  const porque = !it ? 'não achei o post' : pedido !== 'texto' && it.formato === 'texto' ? 'a peça não foi gerada, só o texto' : AUTO.conferir(it, PERFIS.carregar(perfilAtivo()))
+  if (porque) throw new Error(porque)
+  const q = AUTO.horarioHoje(hora, Object.entries(agenda()).filter(([k]) => k !== `${kind}:${id}`).map(([, v]) => v)).toISOString()
+  APROV.aprovar(it._ok, it.kind, it.id, it._legenda, it._arquivos)
+  agendar(kind, id, q)
+  return q
 }
 // vagas da área de tempos em tempos (a cada 3 dias), para a tela nunca ficar vazia; só com folga de uso
 let VAGAS_TENTOU = 0
@@ -427,6 +448,7 @@ const server = http.createServer(async (req, res) => {
           const st = Object.fromEntries(await Promise.all(principais.map(async id => [id, await AG.status(id).catch(() => ({}))])))
           return send(res, 200, { escolhido: agenteId(), reserva: reservaId(), agentes: AG.lista().map(a => ({ ...a, ...(st[a.id] || {}) })) })
         }
+        case '/api/celular': return send(res, 200, CELULAR.estado())
         case '/api/automatico': {
           const c = autoCfg(); let plano = null
           try { plano = await planoAuto() } catch (e) { plano = { erro: e.message } }
@@ -587,6 +609,9 @@ const server = http.createServer(async (req, res) => {
       case '/api/post/enviar': { try { POSTS.enviar(String(b.id || '')); return send(res, 200, { ok: true }) } catch (e) { return send(res, 400, { erro: e.message }) } }
       case '/api/post/excluir': { try { POSTS.excluir(String(b.id || '')); return send(res, 200, { ok: true }) } catch (e) { return send(res, 400, { erro: e.message }) } }
       // ---- imagens com IA (provedores em engine/imagem/provedores; a chave nunca volta para a tela)
+      case '/api/celular/token': { try { return send(res, 200, await CELULAR.salvarToken(b.token)) } catch (e) { return send(res, 400, { erro: e.message }) } }
+      case '/api/celular/testar': { try { await CELULAR.testar(); return send(res, 200, { ok: true }) } catch (e) { return send(res, 400, { erro: e.message }) } }
+      case '/api/celular/desligar': return send(res, 200, CELULAR.desligar())
       case '/api/imagem/chave': { try { return send(res, 200, await IMAGEM.salvarChave(String(b.provedor || ''), b.chave)) } catch (e) { return send(res, 400, { erro: e.message }) } }
       case '/api/imagem/config': {
         const lim = Math.round(+b.limiteMensal), orc = Math.round(+b.orcamentoMensal * 100) / 100
@@ -676,8 +701,19 @@ const server = http.createServer(async (req, res) => {
 })
 // a linha "Vynco: http://..." é lida pela versão desktop para abrir a janela na porta certa
 server.on('listening', () => { console.log(`Vynco: http://127.0.0.1:${porta()}/`); IMAGEM.retomar() })
-// pedidos à IA: o motor usa a fila, a agenda e os avisos daqui (a aprovação continua só com você)
-PEDIDOS.ligar({ agenteId, perfilAtivo, avisar, agendar, queue })
+// pedidos à IA: o motor usa a fila, a agenda e os avisos daqui (quem aprova é você, ou o Vynco nas repetições com `auto`)
+PEDIDOS.ligar({ agenteId, perfilAtivo, avisar, agendar, queue, aprovarRepeticao })
+// celular (Telegram): o toque da pessoa no botão vale como a aprovação dela
+if (!process.env.ENGINE_DEMO) CELULAR.ligar({
+  achar: findItem,
+  impede: it => PEDIDOS.mexendo(it.kind, it.id) ? 'a IA ainda está mudando este post' : AUTO.conferir(it, PERFIS.carregar(perfilAtivo())),
+  soTexto: PEDIDOS.soTexto,
+  mudar: PEDIDOS.revisar,
+  publicar: async it => {
+    APROV.aprovar(it._ok, it.kind, it.id, it._legenda, it._arquivos); agendar(it.kind, it.id, null)
+    const [code, r] = await publicarItem(findItem(it.kind, it.id)); return code === 200 ? r : { erro: r.erro || 'erro' }
+  },
+})
 server.on('error', e => {
   if (e.code === 'EADDRINUSE' && process.env.VYNCO_PORTA_LIVRE && server.listening === false && !server._tentouLivre) { server._tentouLivre = true; return server.listen(0, '127.0.0.1') }
   console.error('Vynco: não consegui abrir o painel:', e.message); process.exit(1)

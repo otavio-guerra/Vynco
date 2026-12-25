@@ -293,24 +293,25 @@ function eventos(ds) {
 }
 const chaveIt = i => `${i.kind}:${i.id}`
 const semData = () => FILA.filter(i => !i.published && !i.agendado && !i.rascunho).sort((a, b) => (b.approved ? 1 : 0) - (a.approved ? 1 : 0))
+const LINHA = '<div role="row" class="cal-linha">'
 function desenharCalendario() {
   const { ano, mes } = CAL, prim = new Date(ano, mes, 1), ini = new Date(ano, mes, 1 - prim.getDay()), hoje = hoje0()
   $('[data-cal-titulo]').innerHTML = `${MESES[mes][0].toUpperCase() + MESES[mes].slice(1)} <span class="soft">${ano}</span>`
   const doMes = FILA.filter(i => { const q = i.published?.quando || i.agendado; return q && new Date(q).getMonth() === mes && new Date(q).getFullYear() === ano })
   const nAg = doMes.filter(i => !i.published).length, nPub = doMes.filter(i => i.published).length
-  $('[data-cal-sub]').textContent = nAg || nPub ? `${nPub} ${nPub === 1 ? 'post no ar' : 'posts no ar'} e ${nAg} ${nAg === 1 ? 'agendado' : 'agendados'} neste mês.` : 'Nada agendado neste mês ainda. Arraste um post da lista "Sem data" para um dia.'
-  let h = DIAS_N.map(d => `<div class="cal-dow" role="columnheader">${d}</div>`).join('')
+  $('[data-cal-sub]').textContent = nAg || nPub ? `${nPub} ${nPub === 1 ? 'post no ar' : 'posts no ar'} e ${nAg} ${nAg === 1 ? 'agendado' : 'agendados'} neste mês.` : 'Nada agendado neste mês ainda. Escolha um post em "Sem data".'
+  let h = LINHA + DIAS_N.map(d => `<div class="cal-dow" role="columnheader">${d}</div>`).join('') + '</div>'
   for (let k = 0; k < 42; k++) {
     const d = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + k), ds = ymd(d), ev = eventos(ds), fora = d.getMonth() !== mes
     if (k === 35 && fora) break   // não desenha a 6ª semana quando ela é toda do mês seguinte
-    h += `<div class="cal-d${[0, 6].includes(d.getDay()) ? ' fds' : ''}${ev.length ? ' tem' : ''}${ev.length === 1 ? ' um' : ''}${fora ? ' fora' : ''}${ds === hoje ? ' hoje' : ''}${ds === CAL.dia ? ' sel' : ''}${ds < hoje ? ' passado' : ''}" role="gridcell" tabindex="${ds === CAL.dia ? 0 : -1}" data-dia="${ds}" aria-label="${d.getDate()} de ${MESES[d.getMonth()]}: ${ev.length ? ev.length + (ev.length === 1 ? ' item' : ' itens') : 'vazio'}">
+    h += `${k % 7 ? '' : LINHA}<div class="cal-d${[0, 6].includes(d.getDay()) ? ' fds' : ''}${ev.length ? ' tem' : ''}${ev.length === 1 ? ' um' : ''}${fora ? ' fora' : ''}${ds === hoje ? ' hoje' : ''}${ds === CAL.dia ? ' sel' : ''}${ds < hoje ? ' passado' : ''}" role="gridcell" tabindex="${ds === CAL.dia ? 0 : -1}" data-dia="${ds}" aria-selected="${ds === CAL.dia}"${ds === hoje ? ' aria-current="date"' : ''} aria-label="${d.getDate()} de ${MESES[d.getMonth()]}: ${ev.length ? ev.length + (ev.length === 1 ? ' item' : ' itens') : 'vazio'}">
       <span class="cal-n">${d.getDate()}</span>
       ${ev.length === 1 && ev[0].i ? `<span class="cal-d-capa" aria-hidden="true">${capa(ev[0].i)}</span>` : ''}
       ${ev.slice(0, 3).map(e => `<span class="cal-ev ${e.t}${e.t === 'ag' && !e.i.approved ? ' falta' : ''}"${e.t === 'ag' ? ` draggable="true" data-arrasta="${esc(chaveIt(e.i))}"` : ''} ${e.i ? `data-ev-k="${esc(chaveIt(e.i))}"` : `data-ev-rot="${esc(e.r.id)}"`} data-ev-hora="${e.hora}" data-ev-dia="${ds}"><i>${e.hora}</i>${esc(e.i ? e.i.title : e.r.titulo)}</span>`).join('')}
-      ${ev.length > 3 ? `<span class="cal-mais">+${ev.length - 3}</span>` : ''}</div>`
+      ${ev.length > 3 ? `<span class="cal-mais">+${ev.length - 3}</span>` : ''}</div>${k % 7 === 6 ? '</div>' : ''}`
   }
   const caixa = $('[data-cal-mes]'); caixa.dataset.visao = CAL_VISAO
-  caixa.setAttribute('role', CAL_VISAO === 'lista' ? 'list' : 'grid')
+  caixa.setAttribute('role', CAL_VISAO === 'lista' ? 'list' : 'grid'); caixa.setAttribute('aria-label', { semana: 'Semana', mes: 'Mês', lista: 'Próximos 30 dias' }[CAL_VISAO])
   caixa.innerHTML = CAL_VISAO === 'semana' ? htmlSemana() : CAL_VISAO === 'lista' ? htmlLista() : h
   $$('[data-cal-visao] button').forEach(x => x.classList.toggle('on', x.dataset.v === CAL_VISAO))
   $$('[data-cal="ant"], [data-cal="prox"]').forEach(x => { x.hidden = CAL_VISAO === 'lista'; x.setAttribute('aria-label', (x.dataset.cal === 'ant' ? 'Anterior' : 'Próximo') + (CAL_VISAO === 'semana' ? ' (semana)' : ' (mês)')) })
@@ -320,7 +321,7 @@ function desenharCalendario() {
   desenharDia(); desenharCalAvisos()
   const sem = semData()
   $('[data-cal-nsem]').textContent = sem.length || ''
-  $('[data-cal-sem]').innerHTML = sem.length ? sem.map(i => `<div class="cal-it" draggable="true" data-arrasta="${esc(chaveIt(i))}"><span class="state ${estado(i)}"></span><span><b>${esc(i.title)}</b><small>${FMT_TXT[i.formato] || ''} · ${estadoTxt(i)}</small></span></div>`).join('') : '<p class="fine">Nada esperando data. Peça um post novo em Criar.</p>'
+  $('[data-cal-sem]').innerHTML = sem.length ? sem.map(i => `<button type="button" class="cal-it" draggable="true" data-arrasta="${esc(chaveIt(i))}" data-ev-k="${esc(chaveIt(i))}"><span class="state ${estado(i)}"></span><span><b>${esc(i.title)}</b><small>${FMT_TXT[i.formato] || ''} · ${estadoTxt(i)}</small></span></button>`).join('') : '<p class="fine">Nada esperando data. Peça um post novo em Criar.</p>'
 }
 // pop-up do evento no calendário: o que é, quando, estado e uma prévia em miniatura
 let CAL_POP = null, calPopT = null
@@ -403,7 +404,7 @@ cal.addEventListener('click', e => {
   if (b?.dataset.calFila) return abrirPainel(b.dataset.calFila)
   if (b?.matches('[data-cal-agendar]')) return agendarItem($('[data-cal-add]').value, CAL.dia, $('[data-cal-add-hora]').value)
   const d = e.target.closest('[data-dia]')
-  if (d) { CAL.dia = d.dataset.dia; Som.tique(); $$('.cal-d', cal).forEach(x => { x.classList.toggle('sel', x === d); x.tabIndex = x === d ? 0 : -1 }); desenharDia() }
+  if (d) { CAL.dia = d.dataset.dia; Som.tique(); $$('.cal-d', cal).forEach(x => { x.classList.toggle('sel', x === d); x.tabIndex = x === d ? 0 : -1; x.setAttribute('aria-selected', x === d) }); desenharDia() }
 })
 // a hora só salva ao sair do campo ou com Enter: salvar a cada tecla redesenhava a lista no meio da digitação ("1" virava 01:00)
 cal.addEventListener('focusout', e => { const t = e.target.closest?.('[data-cal-hora]'); if (t && t.value && t.value !== t.defaultValue) agendarItem(t.dataset.calHora, CAL.dia, t.value) })
@@ -454,7 +455,7 @@ function tituloVisao() {
   const a = iniSemana(CAL.dia), b = new Date(a); b.setDate(a.getDate() + 6)
   $('[data-cal-titulo]').innerHTML = `Semana de ${a.getDate()}${a.getMonth() !== b.getMonth() ? ' de ' + MESES[a.getMonth()] : ''} a ${b.getDate()} de ${MESES[b.getMonth()]}`
   let n = 0; for (let k = 0; k < 7; k++) { const d = new Date(a); d.setDate(a.getDate() + k); n += eventos(ymd(d)).filter(e => e.i).length }
-  $('[data-cal-sub]').textContent = n ? `${n} ${n === 1 ? 'post' : 'posts'} nesta semana. Clique num post para ver a prévia; arraste de "Sem data" para um dia.` : 'Semana livre. Arraste um post de "Sem data" para um dia ou use o "+".'
+  $('[data-cal-sub]').textContent = n ? `${n} ${n === 1 ? 'post' : 'posts'} nesta semana. Abra um post para ver a prévia; os de "Sem data" ainda precisam de um dia.` : 'Semana livre. Escolha um post em "Sem data" ou use o "+".'
 }
 function cartaoSemana(e, ds) {
   if (!e.i) return `<div class="sem-card rot"><span class="sem-t"><i>${e.hora}</i><b>${esc(e.r.titulo)}</b><small>a IA vai criar</small></span></div>`
@@ -464,16 +465,16 @@ function cartaoSemana(e, ds) {
 }
 function htmlSemana() {
   const a = iniSemana(CAL.dia), hoje = hoje0()
-  let h = ''
+  let h = LINHA
   for (let k = 0; k < 7; k++) {
     const d = new Date(a); d.setDate(a.getDate() + k); const ds = ymd(d), ev = eventos(ds), futuro = ds >= hoje
-    h += `<div class="sem-col${ds === hoje ? ' hoje' : ''}${ds === CAL.dia ? ' sel' : ''}${ds < hoje ? ' passado' : ''}" role="gridcell" tabindex="${ds === CAL.dia ? 0 : -1}" data-dia="${ds}" aria-label="${DIAS_N[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}: ${ev.length ? ev.length + (ev.length === 1 ? ' item' : ' itens') : 'vazio'}">
+    h += `<div class="sem-col${ds === hoje ? ' hoje' : ''}${ds === CAL.dia ? ' sel' : ''}${ds < hoje ? ' passado' : ''}" role="gridcell" tabindex="${ds === CAL.dia ? 0 : -1}" data-dia="${ds}" aria-selected="${ds === CAL.dia}"${ds === hoje ? ' aria-current="date"' : ''} aria-label="${DIAS_N[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}: ${ev.length ? ev.length + (ev.length === 1 ? ' item' : ' itens') : 'vazio'}">
       <header class="sem-h"><small>${DIAS_N[d.getDay()]}</small><b>${d.getDate()}</b></header>
       <div class="sem-evs">${ev.map(e => cartaoSemana(e, ds)).join('')}</div>
       ${futuro && !ev.some(e => e.i) ? `<p class="sem-livre">Dia livre<br><small>sugestão: ${horaSugerida()}</small></p>` : ''}
       ${futuro ? `<button type="button" class="sem-mais" data-cal-aqui="${ds}" aria-label="Agendar um post em ${d.getDate()} de ${MESES[d.getMonth()]}">+${ev.length ? '' : ' Agendar aqui'}</button>` : ''}</div>`
   }
-  return h
+  return h + '</div>'
 }
 function htmlLista() {
   const hoje = new Date(); let h = ''
@@ -487,7 +488,7 @@ function htmlLista() {
         return `<button type="button" class="li-row ${e.t}" data-ev-k="${esc(chaveIt(e.i))}" data-ev-dia="${ds}"><span class="li-capa">${capa(e.i)}</span><span class="li-c"><b>${esc(e.i.title)}</b><p>${esc(leg || 'Sem legenda.')}</p></span><span class="li-q"><b>${e.hora}</b><small class="${t}">${rot}</small><small>${esc(FMT_TXT[e.i.formato] || '')}</small></span></button>`
       }).join('')}</section>`
   }
-  return h || `<div class="empty"><h3>Nada nos próximos 30 dias.</h3><p>Arraste um post de "Sem data" para um dia na visão Semana ou Mês.</p></div>`
+  return h || `<div class="empty"><h3>Nada nos próximos 30 dias.</h3><p>Escolha um post em "Sem data" para marcar o dia.</p></div>`
 }
 // painel do post: prévia, legenda inteira, dia e hora, e as ações, sem sair da Agenda
 let CP = null
@@ -910,6 +911,7 @@ form('[data-form=desigma]', async f => { await api('/api/desigma/config', { exe:
 form('[data-form=config]', async f => { const r = await api('/api/config', { assetsDir: f.assetsDir.value, dailyUiStart: f.dailyUiStart.value }); pill('Salvo', r.msg, 'var(--green)') })
 // a chave é conferida com o Magnific (sem gastar créditos) antes de ir para o cofre; o campo é limpo em seguida
 form('[data-form=img-chave]', async f => { if (!f.chave.value.trim()) return pill('Cole a chave antes', '', 'var(--amber)'); pill('Conferindo a chave…', '', 'var(--violet)'); try { await api('/api/imagem/chave', { provedor: 'magnific', chave: f.chave.value }) } finally { f.chave.value = '' } pill('Chave conferida e salva', 'Fica só no cofre deste computador.', 'var(--green)'); carregarImgAjustes() })
+form('[data-form=celular]', async f => { if (!f.token.value.trim()) return pill('Cole o token antes', '', 'var(--amber)'); try { await api('/api/celular/token', { token: f.token.value }) } finally { f.token.value = '' } pill('Bot conferido', 'Agora mande o código pelo celular.', 'var(--green)'); carregarCelular() })
 form('[data-form=img-config]', async f => { await api('/api/imagem/config', { limiteMensal: f.limiteMensal.value, orcamentoMensal: f.orcamentoMensal.value }); pill('Limites salvos', '', 'var(--green)'); carregarImgAjustes() })
 
 // ---------------------------------------------------------------- teclado (Enter avança; Esc volta; A, P, ← e → na fila)

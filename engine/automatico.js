@@ -54,7 +54,7 @@ function conferir(it, perfil = {}) {
   if (it.formato !== 'texto' && !it.hasFile) return 'a peça não foi gerada'
   if (leg.length < 40) return 'a legenda está curta demais'
   if (leg.length > 3000) return 'a legenda passa de 3.000 caracteres'
-  if (/\b(todo|lorem ipsum|xxx|placeholder)\b|\[(inserir|preencher|link)[^\]]*\]/i.test(leg)) return 'a legenda tem um trecho por preencher'
+  if (/\b(TODO|XXX)\b/.test(leg) || /\b(lorem ipsum|placeholder)\b|\[[^\]]*[a-zà-ú][^\]]*\]/i.test(leg)) return 'a legenda tem um trecho por preencher'
   if (it.formato === 'carrossel' && it.paginas != null && it.paginas < 3) return 'o carrossel tem menos de 3 páginas'
   const evitar = (Array.isArray(perfil.evitar) ? perfil.evitar : String(perfil.evitar || '').split(',')).map(s => s.trim().toLowerCase()).filter(s => s.length > 2)
   const achou = evitar.find(p => leg.toLowerCase().includes(p))
@@ -73,4 +73,12 @@ function horario(hhmm, { veto = 2, ocupados = [] } = {}) {
   return d
 }
 
-module.exports = { montar, conferir, horario, porSemana }
+// repetição: hoje no horário pedido (ou logo, se ele já passou), a 30 minutos de qualquer outro post da agenda
+function horarioHoje(hhmm, ocupados = []) {
+  const [h, m] = String(hhmm || '00:00').split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0)
+  if (d.getTime() < Date.now() + 5 * 60000) d.setTime(Date.now() + 5 * 60000)
+  while (ocupados.some(o => Math.abs(new Date(o) - d) < 30 * 60000)) d.setTime(d.getTime() + 30 * 60000)
+  return d
+}
+
+module.exports = { montar, conferir, horario, horarioHoje, porSemana }

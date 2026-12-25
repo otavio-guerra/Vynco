@@ -126,6 +126,7 @@ async function apiDemo(path, data) {
       setTimeout(() => { job.itens.forEach((it, k) => { const m = { arquivo: svgDemo(cores[k % 4]), nome: `${(job.prompt || 'imagem').slice(0, 24)}-${k + 1}.png`, tipo: 'imagem', bytes: 900000, largura: 2048, altura: 2560, criado: Date.now(), origem: 'magnific', provedor: 'Magnific', prompt: job.prompt, mae: job.origem, alt: '', avisos: [], apagavel: true }; D.midia.unshift(m); Object.assign(it, { estado: 'pronto', arquivos: [m.arquivo] }) }); job.estado = 'pronto' }, 2600)
       return job
     }
+    case '/api/celular': case '/api/celular/token': case '/api/celular/desligar': return { temToken: false, pareado: false }
     case '/api/imagem/chave': case '/api/imagem/config': return { ok: true }
     // perfil simulado (a análise devolve um exemplo genérico, sem chamar IA nenhuma)
     case '/api/perfil': return { perfil: D.perfil, ativo: 'principal', perfis: [{ id: 'principal', nome: D.perfil.nome || 'Perfil principal', conta: D.linkedin.connected ? D.linkedin.name : null }], analise: D.analise, agente: 'Claude' }

@@ -382,7 +382,7 @@
         <button class="btn sm icon" data-cal="prox" aria-label="Próximo mês"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
     </div>
-        <div class="cal-legenda" data-in><span class="cl pub">No ar</span><span class="cl ag">Agendado</span><span class="cl ag falta">Falta aprovar</span><span class="cl rot">A IA vai criar (14 dias)</span><label class="cal-rot-chave"><input type="checkbox" data-cal-rot checked> Mostrar rotinas</label><span class="fine">Arraste um post para um dia para agendar.</span></div>
+        <div class="cal-legenda" data-in><span class="cl pub">No ar</span><span class="cl ag">Agendado</span><span class="cl ag falta">Falta aprovar</span><span class="cl rot">A IA vai criar (14 dias)</span><label class="cal-rot-chave"><input type="checkbox" data-cal-rot checked> Mostrar rotinas</label><span class="fine so-mouse">Arraste um post para um dia para agendar.</span></div>
     <nav class="subnav" data-in aria-label="Agenda" data-ag-abas><button type="button" data-ag="mes" aria-current="page">Calendário</button><button type="button" data-ag="noar">No ar<span class="nav-n soft" data-ag-n hidden></span></button></nav>
     <div class="cal-filtros" data-in data-cal-filtros></div>
     <div class="cal-avisos" data-in data-cal-avisos></div>
@@ -391,7 +391,7 @@
       <div class="cal glass" data-cal-mes role="grid" aria-label="Mês"></div>
       <aside class="cal-lado">
         <section class="glass ed-box" data-cal-dia></section>
-        <section class="glass ed-box"><header class="ed-box-h"><h3>Sem data</h3><span class="tag" data-cal-nsem></span></header><p class="fine" style="margin:0 0 8px">Aprovados e esperando você. Arraste para um dia.</p><div class="cal-sem" data-cal-sem></div></section>
+        <section class="glass ed-box"><header class="ed-box-h"><h3>Sem data</h3><span class="tag" data-cal-nsem></span></header><p class="fine" style="margin:0 0 8px">Aprovados e esperando você. Toque para escolher o dia<span class="so-mouse"> ou arraste</span>.</p><div class="cal-sem" data-cal-sem></div></section>
       </aside>
     </div>
   </section>
@@ -420,6 +420,15 @@
         <h3>Atualizações <small class="opt" data-att-v></small></h3>
         <div data-att-corpo><p class="set-sub">Procurando…</p></div>
         <label class="ed-switch att-sw"><input type="checkbox" data-att-avisar checked><span><b>Avisar quando sair uma versão nova</b><small>o Vynco procura sozinho ao abrir e a cada 6 horas</small></span></label>
+      </section>
+      <section class="set glass" data-cel>
+        <h3>Avisos no celular <small class="opt">Telegram</small></h3>
+        <p class="set-sub" data-cel-st>O Vynco avisa o que foi ao ar e manda o post que ficou segurado, com botão para publicar de longe. O texto e a peça desses posts passam pelo Telegram.</p>
+        <form class="fields two" data-form="celular" autocomplete="off">
+          <label class="full"><span>Token do bot <small>no Telegram, fale com @BotFather, mande /newbot e copie a linha do token</small></span><input name="token" type="password" spellcheck="false" placeholder="cole o token aqui"></label>
+          <div class="f-act"><a class="link" href="https://t.me/BotFather" target="_blank" rel="noopener">Abrir o BotFather</a><button class="btn" type="submit">Conferir e salvar</button></div>
+        </form>
+        <div class="f-act" data-cel-a hidden><button class="btn sm" type="button" data-cel-testar>Mandar um teste</button><button class="link soft" type="button" data-cel-desligar>Desligar</button></div>
       </section>
       <section class="set glass" data-img-ajustes>
         <h3>Imagens com IA</h3>

@@ -69,8 +69,8 @@ function desenharFila() {
   const v = visiveis(), pend = FILA.filter(CONTA.pendente).length, prontos = FILA.filter(CONTA.pronto).length
   $$('[data-filter] button').forEach(b => { b.classList.toggle('on', b.dataset.v === FILTRO); const n = FILA.filter(CONTA[b.dataset.v]).length; b.innerHTML = `${b.textContent.replace(/\d+$/, '').trim()}<span class="n">${n}</span>` })
   const MODO = {
-    pendente: { t: pend ? `${pend} ${pend === 1 ? 'post esperando' : 'posts esperando'} você.` : 'Nada esperando você.', d: 'Leia a prévia e aprove. Nada vai ao ar sem isso. <kbd class="sm">A</kbd> aprova, <kbd class="sm">P</kbd> publica.' },
-    pronto: { t: prontos ? `${prontos} ${prontos === 1 ? 'post aprovado' : 'posts aprovados'}.` : 'Nenhum aprovado ainda.', d: 'Prontos para sair: publique agora (<kbd class="sm">P</kbd>) ou escolha o dia e a hora. Mudou algo? Desfaça a aprovação.' },
+    pendente: { t: pend ? `${pend} ${pend === 1 ? 'post esperando' : 'posts esperando'} você.` : 'Nada esperando você.', d: 'Leia a prévia e aprove. Nada vai ao ar sem isso.<span class="so-mouse"> <kbd class="sm">A</kbd> aprova, <kbd class="sm">P</kbd> publica.</span>' },
+    pronto: { t: prontos ? `${prontos} ${prontos === 1 ? 'post aprovado' : 'posts aprovados'}.` : 'Nenhum aprovado ainda.', d: 'Prontos para sair: publique agora<span class="so-mouse"> (<kbd class="sm">P</kbd>)</span> ou escolha o dia e a hora. Mudou algo? Desfaça a aprovação.' },
     rascunho: { t: FILA.filter(CONTA.rascunho).length ? 'Rascunhos.' : 'Nenhum rascunho.', d: 'Posts que você começou e ainda não enviou para aprovação. Termine no editor e envie quando quiser.' },
   }[FILTRO]
   $('[data-scene=fila]').dataset.modo = FILTRO
@@ -137,7 +137,7 @@ async function acao(q) {
       if (!ST?.linkedin?.connected) return pill('Conecte o LinkedIn antes', 'Ajustes → LinkedIn', 'var(--amber)')
       if (!(await confirmar('Publicar no LinkedIn agora?', `"${i.title}" vai para o seu perfil, visível para todo mundo.`, 'Publicar'))) return
       pill('Publicando…', i.formato === 'video' ? 'Vídeos levam um ou dois minutos.' : i.title, 'var(--violet)')
-      const r = await api('/api/publish', item); Som.publica(); humor('live'); pill('No ar', i.title, 'var(--accent)'); window.fx?.confete(innerWidth / 2, innerHeight / 3, 120)
+      const r = await api('/api/publish', item); Som.publica(); humor('live'); pill('No ar', r.semRegistro ? `${i.title}: não consegui anotar no registro, então não publique de novo` : i.title, 'var(--accent)'); window.fx?.confete(innerWidth / 2, innerHeight / 3, 120)
       if (r.link && !DEMO) abrirFora(r.link)
     }
     await carregarFila()
@@ -651,6 +651,23 @@ $('[data-es-res]').addEventListener('click', async e => {
   }
   if (mais) { try { BIB = (await api('/api/midia')).itens } catch { } ES.origem = BIB.find(m => m.arquivo === mais.dataset.esMais) || { arquivo: mais.dataset.esMais }; ES.op = 'melhorar'; Som.tique(); return atualizaEs() }
   if (fora) { try { await api('/api/midia/excluir', { arquivo: fora.dataset.esFora }); ES.descartados.add(fora.dataset.esFora); Som.desliga(); desenharResultados(); if (atual?.dataset.scene === 'biblioteca') carregarBiblioteca() } catch (err) { falha(err) } }
+})
+
+// Ajustes → Avisos no celular (bot do Telegram da própria pessoa)
+let CEL_T = null
+async function carregarCelular() {
+  let c; try { c = await api('/api/celular') } catch { return }
+  const st = $('[data-cel-st]'); if (!c.temToken && !c.pareado) st.textContent = 'O Vynco avisa o que foi ao ar e manda o post que ficou segurado, com botão para publicar de longe. O texto e a peça desses posts passam pelo Telegram.'
+  else st.textContent = c.pareado ? `Celular ligado pelo bot @${c.bot}.` : `Falta parear: no celular, abra @${c.bot} no Telegram, toque em Iniciar e mande o código ${c.codigo}. Ele vale por 15 minutos.`
+  $('[data-form=celular]').hidden = !!c.temToken
+  $('[data-cel-a]').hidden = !c.temToken; $('[data-cel-testar]').hidden = !c.pareado
+  clearTimeout(CEL_T); if (c.temToken && !c.pareado && atual?.dataset.scene === 'ajustes') CEL_T = setTimeout(carregarCelular, 4000)
+}
+$('[data-cel]').addEventListener('click', async e => {
+  try {
+    if (e.target.closest('[data-cel-testar]')) { await api('/api/celular/testar', {}); pill('Mensagem enviada', 'Olhe o Telegram no celular.', 'var(--green)') }
+    if (e.target.closest('[data-cel-desligar]')) { if (!(await confirmar('Desligar os avisos no celular?', 'O Vynco esquece o bot. Para voltar, é preciso colar o token de novo.', 'Desligar'))) return; await api('/api/celular/desligar', {}); Som.desliga(); carregarCelular() }
+  } catch (err) { falha(err) }
 })
 
 // Ajustes → Imagens com IA

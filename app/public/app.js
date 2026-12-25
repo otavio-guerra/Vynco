@@ -178,7 +178,7 @@ function voltar() {
 function terminar() { store.set('onboarded', '1'); voltarPara = null; cena('inicio'); tourSeNovo() }
 const ENTRAR = {
   linkedin: () => entrarLinkedin(), voce: () => entrarVoce(), agente: () => entrarAgente(), sync: () => entrarSync(), estrategia: () => entrarEstrategia(),
-  inicio: () => carregarInicio(), fila: () => carregarFila(), rotinas: () => { carregarRotinas(); carregarAuto() }, calendario: () => carregarCalendario(), ajustes: () => { status(); carregarImgAjustes() },
+  inicio: () => carregarInicio(), fila: () => carregarFila(), rotinas: () => { carregarRotinas(); carregarAuto() }, calendario: () => carregarCalendario(), ajustes: () => { status(); carregarImgAjustes(); carregarCelular() },
   biblioteca: () => carregarBiblioteca(), editor: () => entrarEditor(), perfil: () => carregarPerfil(), rede: () => carregarRede(),
 }
 

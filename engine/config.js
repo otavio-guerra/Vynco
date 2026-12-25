@@ -3,6 +3,7 @@
 // Segredos (chaves e token do LinkedIn) ficam no cofre cifrado (engine/segredos.js), nunca em texto puro nem no repositório.
 const fs = require('fs')
 const path = require('path')
+const { gravar } = require('./json.js')
 
 const ROOT = path.resolve(__dirname, '..')
 // Pasta de dados (configuração, cofre e workspace). No desenvolvimento é a própria pasta do projeto, como sempre foi.
@@ -32,7 +33,7 @@ function deep(a, b) { const o = { ...a }; for (const [k, v] of Object.entries(b 
 // caminhos relativos no arquivo de configuração: imagens contam a partir do projeto, o workspace a partir da pasta de dados
 const resolver = c => ({ ...c, assetsDir: path.resolve(ROOT, c.assetsDir), workspaceDir: path.resolve(DATA, c.workspaceDir) })
 function load() { try { return resolver(deep(DEFAULTS, JSON.parse(fs.readFileSync(FILE, 'utf8')))) } catch { return resolver(deep(DEFAULTS, {})) } }
-function save(patch) { const cur = (() => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')) } catch { return {} } })(); fs.mkdirSync(CONFIG_DIR, { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(deep(cur, patch), null, 2), 'utf8'); return load() }
+function save(patch) { const cur = (() => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')) } catch { return {} } })(); gravar(FILE, deep(cur, patch)); return load() }
 
 const cfg = load()
 const WS = cfg.workspaceDir

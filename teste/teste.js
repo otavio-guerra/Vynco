@@ -3,7 +3,8 @@
 //  1. sintaxe de todos os .js (node --check)
 //  2. nomes repetidos no topo dos scripts da tela (eles dividem o mesmo escopo: um nome repetido derruba o arquivo seguinte)
 //  3. texto de fora (IA, web, perfil) entrando no HTML sem esc() (aviso)
-//  4. a demo no Edge do Windows, invisível: abre as 10 telas no computador e no celular,
+//  4. as regras da aprovação automática, o pedido de mudança pelo Telegram (celular.js) e o registro de publicados (registro.js)
+//  5. a demo no Edge do Windows, invisível: abre as 10 telas no computador e no celular,
 //     procura erros no console e rolagem para o lado. Não chama a API de verdade: é a demonstração.
 const fs = require('fs')
 const os = require('os')
@@ -42,6 +43,23 @@ function semEsc() {
   if (!n) ok('nada encontrado')
 }
 
+// repetição com `auto`: o que pode ir ao ar sem ninguém olhar
+function automatico() {
+  console.log('\n4. Aprovação automática')
+  const A = require('../engine/automatico.js'), leg = 'Todo mundo diz que portfólio criativo atrapalha. Eu discordo em parte.'
+  const barra = x => A.conferir({ formato: 'texto', caption: leg, ...x })
+  const casos = [['texto normal com "todo" passa', !barra({})], ['trecho entre colchetes não passa', !!barra({ caption: leg + ' [conte aqui o resultado]' })], ['rascunho não passa', !!barra({ rascunho: true })], ['vídeo sem arquivo não passa', !!barra({ formato: 'video', hasFile: false })]]
+  const q = A.horarioHoje('00:00'), r = A.horarioHoje('00:00', [q.toISOString()])
+  casos.push(['horário já passado sai logo', q > Date.now() && q - Date.now() < 6 * 60000], ['dois posts ficam a 30 minutos um do outro', r - q >= 29 * 60000])
+  const V = require('../engine/conferencia.js').lerVeredito
+  casos.push(['conferência: OK libera', V('Olhei tudo.\n**VEREDITO: OK**').ok === true], ['conferência: problema segura com o motivo', V('VEREDITO: PROBLEMA - tela trocada').motivo === 'tela trocada'], ['conferência: sem veredito não libera', V('Parece ok') === null])
+  for (const [t, v] of casos) v ? ok(t) : erro(t)
+  for (const [arq, t] of [['celular.js', 'pedido de mudança pelo Telegram, do começo ao fim'], ['registro.js', 'registro ou agenda quebrados não repetem post nem apagam o histórico']]) {
+    const c = spawnSync(process.execPath, [path.join(__dirname, arq)], { encoding: 'utf8' })
+    c.status === 0 ? ok(t) : erro(`${arq}: ` + (c.stderr || c.stdout).trim().slice(0, 300))
+  }
+}
+
 // ---------------------------------------------------------------- navegador (Edge invisível + protocolo DevTools, sem dependências)
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.webp': 'image/webp', '.gif': 'image/gif' }
 function servir() {
@@ -72,7 +90,8 @@ const VARRER = telas => `(async () => {
   for (const t of ${JSON.stringify(telas)}) {
     try { cena(t, { som: false }) } catch (e) { r.erros.push(t + ': ' + e.message) }
     await new Promise(x => setTimeout(x, 700))
-    const larg = document.documentElement.scrollWidth - innerWidth
+    // clientWidth, e não innerWidth: no celular o innerWidth cresce junto com a página larga e esconde o problema
+    const larg = document.documentElement.scrollWidth - document.documentElement.clientWidth
     const vis = document.querySelector('[data-scene="' + (t === 'conexoes' || t === 'vagas' ? 'rede' : t) + '"]') || document.querySelector('[data-scene]:not([hidden])')
     r.telas[t] = { rolagemLado: larg > 1 ? larg : 0, vazia: !vis || !(vis.innerText || '').trim() }
   }
@@ -96,7 +115,7 @@ const CLICAR = telas => `(async () => {
   return JSON.stringify(r)
 })()`
 async function navegador() {
-  console.log('\n4. Demo no navegador (computador e celular)')
+  console.log('\n5. Demo no navegador (computador e celular)')
   const bin = acharEdge(); if (!bin) return aviso('Edge ou Chrome não encontrado: pulei o teste no navegador')
   const srv = await servir(), porta = 9300 + Math.floor(Math.random() * 500), pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'vynco-teste-'))
   const nav = spawn(bin, ['--headless=new', `--remote-debugging-port=${porta}`, `--user-data-dir=${pasta}`, '--no-first-run', '--disable-extensions', '--mute-audio', 'about:blank'], { stdio: 'ignore', windowsHide: true })
@@ -127,7 +146,7 @@ async function navegador() {
 
 ;(async () => {
   console.log('Vynco · teste antes da versão')
-  sintaxe(); nomesRepetidos(); semEsc()
+  sintaxe(); nomesRepetidos(); semEsc(); automatico()
   if (!process.argv.includes('--sem-navegador')) await navegador()
   console.log(`\n${falhas ? `${falhas} erro(s)` : 'Tudo certo'}${avisos ? `, ${avisos} aviso(s)` : ''}.`)
   process.exit(falhas ? 1 : 0)

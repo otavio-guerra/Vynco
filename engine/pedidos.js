@@ -5,7 +5,8 @@
 // 2. Conferir: o Vynco checa o plano (pasta, fotos, chave do Magnific, horário) e mostra o que vai usar e quanto já gastou.
 //    Nada é criado e nenhum crédito do Magnific é gasto antes de você confirmar.
 // 3. Fazer: o Vynco separa as fotos, pede a imagem ou o vídeo ao Magnific (se o plano usar) e a sua IA principal escreve o post.
-//    O post vai para Revisar. Se o pedido tiver horário, ele entra na agenda, mas só vai ao ar se você aprovar até lá.
+//    O post vai para Revisar. Se o pedido tiver horário, ele entra na agenda, mas só vai ao ar se você aprovar até lá
+//    (repetição com `auto: true` em repeticoes.json: o Vynco confere, aprova e agenda sozinho).
 // 4. Repetir: "todo dia" vira uma repetição que reaproveita o plano (não gasta o raciocínio de novo) e não repete foto.
 // A IA nunca aprova nem publica: isso continua com você, no Vynco.
 const fs = require('fs')
@@ -16,6 +17,7 @@ const PERFIS = require('./perfis.js')
 const IMAGEM = require('./imagem/index.js')
 const M = require('./midia.js')
 const ANIM = require('./animado.js')
+const CONFERE = require('./conferencia.js')
 
 const ARQ = () => C.ws('pedidos', 'pedidos.json'), REP = () => C.ws('pedidos', 'repeticoes.json')
 const { ler, gravar } = require('./json.js')
@@ -212,12 +214,40 @@ function apagar(id) { gravar(ARQ(), todos().filter(x => x.id !== id || ['fazendo
 
 // ---------------------------------------------------------------- 3. fazer
 const PROC = {}
+const regrasCena = gif => `- Mantenha o #root com os atributos data-*, a linha do GSAP e a linha window.__timelines["main"]. Ajuste data-duration ao tempo da animação.
+- O primeiro quadro é a capa no feed: o gancho já está visível nele (anime só posição ou escala, sem começar com opacity 0).
+- ${gif ? 'Uma cena só, com pouco texto (até 8 palavras) sempre visível: o que se mexe é o desenho.' : 'De 3 a 5 cenas curtas, cada uma com uma ideia. A última termina com uma pergunta ou conclusão.'}
+- Cada texto fica parado na tela tempo suficiente para ser lido (uns 3 segundos por frase). Textos de 44 px ou mais, a 90 px ou mais das bordas, sem sobrepor cenas.
+- Conte a ideia com um objeto que age na tela (um cursor que clica, um cartão que vira outro, uma palavra que troca), não só com texto que aparece e some. Preencha o quadro: título com 90 px ou mais e o objeto grande embaixo.
+${gif ? '' : `- Uma cena entra na outra por algo que já está na tela: o botão cresce e vira o fundo, os cartões de um problema viram os da solução, o fundo muda de cor. Nada de apagar tudo para começar de novo, e no máximo uma troca por sumiço.
+`}- Varie o movimento: chegada com expo.out (0,5 a 0,9 s), câmera ou cor com power2.inOut, saída com power3.in e mais curta que a entrada. Sobreponha as entradas. Texto que chegou fica parado, sem flutuar nem pulsar.
+- O cursor não cobre o texto do botão, e o que ficou atrás do fundo novo recebe opacity 0. Texto que troca de palavra precisa caber na largura maior.
+- Toda a animação vai na timeline do GSAP, com fromTo: nada de setTimeout, Math.random ou repetição infinita.
+`
+// refazer um post que já existe: a pessoa disse, pelo celular, o que quer mudar
+function instrucoesRevisao(p) {
+  const { kind, id } = p.post, f = p.plano.formato, rel = a => path.relative(C.ROOT, a).split(path.sep).join('/')
+  return `Você vai mudar um post do LinkedIn que já está pronto e espera a aprovação da pessoa descrita em workspace/perfil.md. Leia esse arquivo antes.
+O que ela quer mudar, nas palavras dela: """${p.texto}"""${p.revisao.motivo ? `\nO post ficou segurado por este motivo, então resolva isso também: ${p.revisao.motivo}` : ''}
+Mude só o necessário para atender ao pedido. Mantenha a ideia, os fatos e o que ela não reclamou. Não invente fatos, números, datas, falas, clientes ou resultados, e não deixe nada entre colchetes.
+
+Legenda: ${rel(p.revisao.legenda)} (até 1.300 caracteres, skill vynco-legendas). Só mexa nela se o pedido falar do texto ou se ela deixar de combinar com a peça.
+${CENA(f) ? `Peça: ${f === 'gif' ? 'GIF animado em repetição (o último quadro volta ao primeiro sem tranco)' : 'vídeo animado sem som'}, vertical, 1080x1350. A cena está em ${rel(C.ws('avulsos', id, 'cena', 'index.html'))}: leia inteira e edite esse arquivo. O Vynco renderiza depois; não tente gerar o arquivo final.
+Se ela falar de qualidade da imagem ou da animação, refaça o desenho com mais cuidado: formas em SVG com volume, luz e sombra coerentes, composição que preenche o quadro, e movimento com peso, antecipação e acomodação.
+Nenhum objeto pode cobrir o texto em nenhum momento: confira a posição mais alta e a mais larga de cada movimento.
+${regrasCena(f === 'gif')}- Use as cores de T em engine/brand/lib.js, a fonte Inter e só imagens que já estão na pasta da cena. O vídeo é recusado se carregar qualquer coisa de fora dela.`
+    : f === 'carrossel' ? `Peça: carrossel em PDF. Os slides e a legenda (caption) estão em engine/noticias/pautas/${id}.js: edite esse arquivo, sem mudar o formato dele.
+Depois rode: node engine/noticias/carrossel.js engine/noticias/pautas/${id}.js e node engine/noticias/exportar.js ${id}. Abra os PNG em workspace/noticias/png/${id}/ e corrija textos cortados ou sobrepostos.`
+    : 'Neste post você só pode mudar a legenda. Se ela pediu para mudar a imagem ou o vídeo, não mexa em nada e explique isso na resposta.'}
+
+No fim, escreva uma linha começando com "RESPOSTA:" dizendo a ela, em até 2 frases simples, o que mudou. Não publique nada.`
+}
 function instrucoes(p, alvo, extra) {
   const pl = p.plano
   const comum = `Você vai criar um post para o LinkedIn a pedido da pessoa descrita em workspace/perfil.md. Leia esse arquivo antes de tudo e escreva para o público, no tom e dentro da área que estão lá. Português do Brasil, frases curtas.
 O pedido, nas palavras dela: """${p.texto}"""
 O que o Vynco entendeu: ${pl.resumo || '-'}${pl.tema ? `\nTema: ${pl.tema}` : ''}
-Não invente fatos, números, datas, falas, clientes ou resultados. Se precisar de um detalhe pessoal que não está no perfil${pl.formato === 'fotos' ? ' nem nas fotos' : ''}, deixe entre colchetes para ela completar, como [conte aqui o resultado].
+Não invente fatos, números, datas, falas, clientes ou resultados. ${extra.auto ? 'O post vai ao ar sem ninguém completar: não deixe nada entre colchetes, mesmo que o pedido ou uma skill diga para deixar. Se faltar um detalhe pessoal, escolha um recorte que dê para contar inteiro com o que você sabe.' : `Se precisar de um detalhe pessoal que não está no perfil${pl.formato === 'fotos' ? ' nem nas fotos' : ''}, deixe entre colchetes para ela completar, como [conte aqui o resultado].`}
 Não repita assuntos já publicados (workspace/publicados.json).
 ${require('./formatos.js').bloco({ estrutura: pl.estrutura }).texto}${extra.anteriores && extra.anteriores.length ? `\nPosts anteriores desta mesma repetição (continue a história, sem repetir): ${extra.anteriores.map(t => `"${t}"`).join(', ')}.` : ''}`
   const fim = '\nNo fim da resposta, escreva uma linha começando com "POR QUE:" explicando em até 2 frases por que escolheu esse tema, esse gancho e esse formato, com base no perfil. Depois diga o título e "Pronto para aprovação no Vynco." Não publique nada.'
@@ -230,7 +260,7 @@ A legenda (caption) segue a skill vynco-legendas.
 Depois rode: node engine/noticias/carrossel.js engine/noticias/pautas/${alvo.id}.js e node engine/noticias/exportar.js ${alvo.id}. Abra os PNG em workspace/noticias/png/${alvo.id}/ e corrija textos cortados ou sobrepostos.${fim}`
   if (pl.formato === 'fotos') return `${comum}
 
-Formato: post com fotos. O Vynco já copiou ${extra.fotos} foto(s) da pasta dela para workspace/avulsos/${alvo.id}/ (01, 02…, na ordem em que foram tiradas). Abra cada uma e olhe com atenção: fale só do que dá para ver nelas e do que está no pedido e no perfil.
+Formato: post com fotos. O Vynco já copiou ${extra.fotos} foto(s) da pasta dela para workspace/avulsos/${alvo.id}/ (na ordem em que foram tiradas: ${extra.nomes}). Abra cada uma e olhe com atenção: fale só do que dá para ver nelas e do que está no pedido e no perfil.
 Na mesma pasta, crie:
 ${post}
 - para cada foto, um texto alternativo curto (o que a foto mostra, para quem não enxerga): 01.alt.txt, 02.alt.txt…${fim}`
@@ -238,16 +268,7 @@ ${post}
 
 Formato: ${pl.formato === 'gif' ? 'GIF animado, vertical (1080x1350), de 3 a 6 segundos, com uma ideia só. Ele repete sem parar: o último quadro precisa voltar ao primeiro sem tranco' : 'vídeo animado, vertical (1080x1350), de 8 a 15 segundos e sem som'}. Você escreve a cena e o Vynco renderiza: não tente gerar o arquivo final.
 Edite workspace/avulsos/${alvo.id}/cena/index.html, que já tem a estrutura certa. Troque o conteúdo, o estilo e a animação:
-- Mantenha o #root com os atributos data-*, a linha do GSAP e a linha window.__timelines["main"]. Ajuste data-duration ao tempo da animação.
-- O primeiro quadro é a capa no feed: o gancho já está visível nele (anime só posição ou escala, sem começar com opacity 0).
-- ${pl.formato === 'gif' ? 'Uma cena só, com pouco texto (até 8 palavras) sempre visível: o que se mexe é o desenho.' : 'De 3 a 5 cenas curtas, cada uma com uma ideia. A última termina com uma pergunta ou conclusão.'}
-- Cada texto fica parado na tela tempo suficiente para ser lido (uns 3 segundos por frase). Textos de 44 px ou mais, a 90 px ou mais das bordas, sem sobrepor cenas.
-- Conte a ideia com um objeto que age na tela (um cursor que clica, um cartão que vira outro, uma palavra que troca), não só com texto que aparece e some. Preencha o quadro: título com 90 px ou mais e o objeto grande embaixo.
-${pl.formato === 'gif' ? '' : `- Uma cena entra na outra por algo que já está na tela: o botão cresce e vira o fundo, os cartões de um problema viram os da solução, o fundo muda de cor. Nada de apagar tudo para começar de novo, e no máximo uma troca por sumiço.
-`}- Varie o movimento: chegada com expo.out (0,5 a 0,9 s), câmera ou cor com power2.inOut, saída com power3.in e mais curta que a entrada. Sobreponha as entradas. Texto que chegou fica parado, sem flutuar nem pulsar.
-- O cursor não cobre o texto do botão, e o que ficou atrás do fundo novo recebe opacity 0. Texto que troca de palavra precisa caber na largura maior.
-- Toda a animação vai na timeline do GSAP, com fromTo: nada de setTimeout, Math.random ou repetição infinita.
-${extra.fotos ? `- Use as imagens dela: o Vynco copiou ${extra.fotos} para workspace/avulsos/${alvo.id}/cena/ (01, 02…). Abra cada uma antes de escrever e ponha na cena só pelo nome do arquivo, como <img src="01.png" alt="">, sem deformar. Mostre a tela grande, com zoom ou deslocamento até o detalhe de que o texto fala. Fale só do que dá para ver nelas. Se aparecer dado pessoal (nome, e-mail, telefone, valor), não mostre essa parte.
+${regrasCena(pl.formato === 'gif')}${extra.fotos ? `- Use as imagens dela: o Vynco copiou ${extra.fotos} para workspace/avulsos/${alvo.id}/cena/ com número no lugar do nome: ${extra.nomes}. Confira nessa lista o número da tela que você vai mostrar: imagem de outro projeto estraga o vídeo. Abra cada uma antes de escrever e ponha na cena só pelo nome do arquivo, como <img src="01.png" alt="">, sem deformar. Mostre a tela grande, com zoom ou deslocamento até o detalhe de que o texto fala. Fale só do que dá para ver nelas. Se aparecer dado pessoal (nome, e-mail, telefone, valor), não mostre essa parte.
 ` : ''}- Use as cores de T em engine/brand/lib.js, a fonte Inter e formas em CSS ou SVG dentro do próprio arquivo. O vídeo é recusado se carregar qualquer coisa de fora da pasta da cena.
 Na pasta workspace/avulsos/${alvo.id}/, crie também:
 ${post}${fim}`
@@ -262,15 +283,58 @@ Formato: post de texto. Crie a pasta workspace/avulsos/${alvo.id}/ com:
 ${post}${fim}`
 }
 
+// refazer: tudo o que a IA pode mexer é copiado antes, para voltar se der errado
+function pecasDe({ kind, id }, legenda) {
+  if (kind === 'avulsos' && fs.existsSync(C.ws('avulsos', id))) return [C.ws('avulsos', id)]
+  if (kind !== 'noticias') return [legenda]
+  return [legenda, path.join(C.ROOT, 'engine', 'noticias', 'pautas', id + '.js'), C.ws('noticias', 'png', id), C.ws('noticias', 'svg', id), C.ws('noticias', 'pdf', id + '.pdf')]
+}
+const copiaDe = p => C.ws('pedidos', 'antes', p.id)
+function guardarAntes(p) {
+  const l = pecasDe(p.post, p.revisao.legenda).filter(f => fs.existsSync(f))
+  l.forEach((f, k) => fs.cpSync(f, path.join(copiaDe(p), String(k)), { recursive: true }))
+  p.revisao.pecas = l   // só depois de tudo copiado: cópia pela metade nunca volta por cima do original
+}
+// shortcut: as cópias ficam em pedidos/antes; apagar as antigas quando a pasta pesar
+function voltarAntes(p) {
+  try { (p.revisao.pecas || []).forEach((f, k) => { fs.rmSync(f, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); fs.cpSync(path.join(copiaDe(p), String(k)), f, { recursive: true }) }); return true }
+  catch (e) { console.error('Vynco (pedidos): não consegui voltar a versão anterior:', e.message); return false }
+}
+// o que a IA escreve (legenda, cena, slides): igual ao de antes = ela não mudou nada
+const escrito = p => [p.revisao.legenda, C.ws('avulsos', p.post.id, 'cena', 'index.html'), path.join(C.ROOT, 'engine', 'noticias', 'pautas', p.post.id + '.js')].map(f => { try { return fs.readFileSync(f, 'utf8') } catch { return '' } }).join('\0')
+const mexendo = (kind, id) => todos().some(p => ['fazendo', 'esperando-midia'].includes(p.estado) && p.post && p.post.kind === kind && p.post.id === id)
+const temPauta = it => it.kind === 'noticias' && fs.existsSync(path.join(C.ROOT, 'engine', 'noticias', 'pautas', it.id + '.js'))
+const temCena = it => it.kind === 'avulsos' && fs.existsSync(C.ws('avulsos', it.id, 'cena', 'index.html'))
+const soTexto = it => !temCena(it) && !temPauta(it)
+function revisar(it, texto) {
+  texto = txt(texto, 1500)
+  if (texto.length < 6) throw new Error('escreva um pouco mais sobre o que mudar')
+  if (it.published) throw new Error('esse post já foi ao ar')
+  if (!(H.agenteId && H.agenteId())) throw new Error('escolha a sua IA em Ajustes antes')
+  if (mexendo(it.kind, it.id)) throw new Error('ainda estou mexendo nesse post, espere a versão nova')
+  const antes = todos().find(p => p.estado === 'pronto' && p.post && p.post.kind === it.kind && p.post.id === it.id)
+  const formato = temCena(it) ? (/\.gif$/i.test((it._arquivos || [])[0] || '') ? 'gif' : 'animado') : temPauta(it) ? 'carrossel' : 'texto'
+  return fazer({ id: novoId(), texto, criado: Date.now(), estado: 'fazendo', plano: { formato, resumo: `Mudar: ${it.title}`, tema: it.title }, uso: {}, post: { kind: it.kind, id: it.id }, titulo: it.title, revisao: { legenda: it._legenda, motivo: (antes && antes.segurar) || null } })
+}
+
 async function fazer(p, rep = null) {
-  const ag = H.agenteId(), pl = p.plano
-  const id = `${dia()}-${slug(pl.tema || pl.resumo)}-${p.id.slice(-4)}`
-  const alvo = pl.formato === 'carrossel' ? { kind: 'noticias', id } : { kind: 'avulsos', id }
+  const ag = H.agenteId(), pl = p.plano, rev = p.revisao
+  const falhar = (x, erro) => {
+    if (rev) avisarH(false, x.titulo, `Não consegui mudar o post${voltarAntes(p) ? ', e ele ficou como estava' : `. A versão anterior está em workspace/pedidos/antes/${p.id}`}. ${erro}`)
+    return salvar({ ...x, estado: 'falhou', fim: Date.now(), erro })
+  }
+  const cancelou = () => { if ((pedido(p.id) || {}).estado !== 'cancelado') return false; if (rev) voltarAntes(p); return true }
+  const id = rev ? p.post.id : `${dia()}-${slug(pl.tema || pl.resumo)}-${p.id.slice(-4)}`
+  const alvo = rev ? p.post : pl.formato === 'carrossel' ? { kind: 'noticias', id } : { kind: 'avulsos', id }
   const pasta = C.ws('avulsos', id)
   Object.assign(p, { estado: 'fazendo', inicio: Date.now(), post: alvo, erro: null, passos: [] })
   const passo = t => { p.passos.push({ t: Date.now(), texto: t }); salvar(p) }
   try {
-    let fotos = [], origem = null
+    let fotos = [], origem = null, antes = null
+    if (rev) {
+      guardarAntes(p); antes = escrito(p); passo('Guardei a versão anterior.')
+      if (pl.formato === 'carrossel') for (const f of p.revisao.pecas.slice(2)) fs.rmSync(f, { recursive: true, force: true })   // sem os slides velhos, os novos são exportados
+    }
     if (USA_PASTA(pl)) {
       const ok = pastaOk(pl.pasta); if (!ok.ok) throw new Error(ok.erro)
       fotos = fotosDa(ok.abs, rep && !CENA(pl.formato) ? rep.usadas : []).slice(0, pl.formato === 'video' ? 1 : pl.quantasFotos).reverse()
@@ -289,14 +353,14 @@ async function fazer(p, rep = null) {
       p.magnific = { job: job.id, op, estado: 'rodando', estimativa: job.estimativa ? { valor: job.estimativa.total, moeda: job.estimativa.moeda, nota: job.estimativa.nota } : null }
       passo(`Pedi ${op === 'video' ? 'o vídeo' : 'a imagem'} ao Magnific (1 operação).`)
     }
-    if (CENA(pl.formato)) { fs.mkdirSync(path.join(pasta, 'cena'), { recursive: true }); fs.writeFileSync(path.join(pasta, 'cena', 'index.html'), ANIM.BASE, 'utf8') }
+    if (CENA(pl.formato) && !rev) { fs.mkdirSync(path.join(pasta, 'cena'), { recursive: true }); fs.writeFileSync(path.join(pasta, 'cena', 'index.html'), ANIM.BASE, 'utf8') }
     const arq = C.ws('pedidos', `${p.id}.md`)
     fs.mkdirSync(path.dirname(arq), { recursive: true })
-    fs.writeFileSync(arq, instrucoes(p, alvo, { fotos: fotos.length, anteriores: rep ? rep.posts.slice(-3).map(x => x.titulo) : [] }), 'utf8')
+    fs.writeFileSync(arq, rev ? instrucoesRevisao(p) : instrucoes(p, alvo, { fotos: fotos.length, nomes: fotos.map((f, k) => `${String(k + 1).padStart(2, '0')} = ${f.nome}`).join(', '), anteriores: rep ? rep.posts.slice(-3).map(x => x.titulo) : [], auto: !!(rep && rep.auto) }), 'utf8')
     const rel = path.relative(C.ROOT, arq).split(path.sep).join('/')
     const pr = AG.executar(ag, rel)
     PROC[p.id] = pr
-    passo(`O ${AG.AGENTES[ag].nome} está escrevendo o post.`)
+    passo(`O ${AG.AGENTES[ag].nome} está ${rev ? 'mudando' : 'escrevendo'} o post.`)
     let saida = '', erro = ''
     const log = C.ws('logs', `pedido-${p.id}.log`); fs.mkdirSync(path.dirname(log), { recursive: true })
     const out = fs.createWriteStream(log)
@@ -305,16 +369,21 @@ async function fazer(p, rep = null) {
     pr.on('error', e => { erro += e.message })
     pr.on('close', async code => {
       out.end(); delete PROC[p.id]
-      const x = pedido(p.id) || p; if (x.estado === 'cancelado') return
+      if (cancelou()) return
+      const x = pedido(p.id) || p
       const u = AG.lerUso(ag, saida, fs.readFileSync(arq, 'utf8'))
       const esc = AG.escolhaPub(ag).criar
       x.uso = { ...(x.uso || {}), escrever: { ia: AG.AGENTES[ag].nome, modelo: u.uso.modelo || esc.modelo || null, ...u.uso } }
       x.log = path.relative(C.WS, log)
       const pq = /POR QU[EÊ]:\s*(.+)/i.exec(u.texto || saida || ''); if (pq) x.porque = pq[1].replace(/[*_`]/g, '').trim().slice(0, 400)
-      if (code !== 0 || u.erro) return salvar({ ...x, estado: 'falhou', fim: Date.now(), erro: `A IA não terminou: ${(u.erro || erro || saida).trim().split('\n').pop().slice(0, 200) || 'erro ' + code}` })
+      if (code !== 0 || u.erro) return falhar(x, `A IA não terminou: ${(u.erro || erro || saida).trim().split('\n').pop().slice(0, 200) || 'erro ' + code}`)
+      if (rev) {
+        const re = /RESPOSTA:[\s*_`]*(.+)/i.exec(u.texto || ''); x.resposta = re ? re[1].replace(/[*_`]/g, '').trim().slice(0, 400) : ''
+        if (escrito(p) === antes) return falhar(x, x.resposta || 'A IA não mudou nada. Tente dizer de outro jeito.')
+      }
       if (alvo.kind === 'noticias') { const r = await exportarCarrossel(alvo.id); if (r) x.passos.push({ t: Date.now(), texto: r }) }
       const naFila = H.queue().find(i => i.kind === alvo.kind && i.id === alvo.id)
-      if (!naFila) return salvar({ ...x, estado: 'falhou', fim: Date.now(), erro: 'A IA terminou, mas o post não apareceu em Revisar. Veja o registro.' })
+      if (!naFila || (rev && !naFila.hasFile)) return falhar(x, 'A IA terminou, mas o post não apareceu em Revisar. Veja o registro.')
       if (rep) { rep.posts = [...(rep.posts || []), { quando: Date.now(), titulo: naFila.title, kind: alvo.kind, id: alvo.id }].slice(-30); salvarRep(rep) }
       x.titulo = naFila.title
       if (CENA(pl.formato)) {
@@ -325,9 +394,9 @@ async function fazer(p, rep = null) {
           if (fs.readFileSync(cena, 'utf8') === ANIM.BASE) throw new Error('A IA não escreveu a cena do vídeo.')
           const v = await ANIM.renderizar(cena, path.join(pasta, pl.formato === 'gif' ? '01.gif' : 'video.mp4'), pr => { PROC[p.id] = pr })
           x.passos.push({ t: Date.now(), texto: `${pl.formato === 'gif' ? 'GIF' : 'Vídeo'} de ${v.duracao} s pronto.${v.avisos ? ' O conferidor achou algo no layout: olhe se algum texto ficou cortado ou difícil de ler.' : ''}` })
-        } catch (e) { delete PROC[p.id]; if ((pedido(p.id) || {}).estado !== 'cancelado') salvar({ ...x, estado: 'falhou', fim: Date.now(), erro: e.message }); return }
+        } catch (e) { delete PROC[p.id]; if (!cancelou()) falhar(x, e.message); return }
         delete PROC[p.id]
-        if ((pedido(p.id) || {}).estado === 'cancelado') return
+        if (cancelou()) return
         rascunho(pasta, false)
       }
       if (x.magnific && x.magnific.estado === 'rodando') {
@@ -335,12 +404,26 @@ async function fazer(p, rep = null) {
         x.passos.push({ t: Date.now(), texto: 'A legenda está pronta. Esperando o Magnific terminar.' })
         salvar({ ...x, estado: 'esperando-midia' }); vigiar(); return
       }
+      if ((rev || (rep && rep.auto)) && (CENA(pl.formato) || pl.formato === 'carrossel')) {   // sem ninguém na frente do PC: a IA olha a peça pronta antes
+        x.passos.push({ t: Date.now(), texto: `O ${AG.AGENTES[ag].nome} está conferindo a peça pronta.` }); salvar(x)
+        const png = C.ws('noticias', 'png', alvo.id)
+        const v = await CONFERE.olhar({
+          ag, id: p.id, aoAbrir: pr => { PROC[p.id] = pr }, telas: fotos.map(f => f.nome).join(', '),
+          ...(CENA(pl.formato) ? { peca: path.join(pasta, pl.formato === 'gif' ? '01.gif' : 'video.mp4'), legenda: path.join(pasta, 'legenda.txt') }
+            : { paginas: fs.existsSync(png) ? fs.readdirSync(png).filter(f => f.endsWith('.png')).sort().map(f => path.join(png, f)) : [], legenda: C.ws('noticias', 'legendas', alvo.id + '.txt') }),
+        })
+        delete PROC[p.id]
+        if (cancelou()) return
+        if (v.uso) x.uso.conferir = { ia: AG.AGENTES[ag].nome, ...v.uso }
+        x.segurar = v.ok ? null : v.motivo
+        x.passos.push({ t: Date.now(), texto: v.ok ? 'A peça passou na conferência.' : `A conferência segurou o post: ${v.motivo}` })
+      }
       concluir(x)
     })
     return p
   } catch (e) {
     if (rep && e.pular) { avisarH(false, rep.texto, 'Hoje não teve foto nova na pasta, então a repetição pulou o post.'); return salvar({ ...p, estado: 'pulado', fim: Date.now(), erro: e.message }) }
-    return salvar({ ...p, estado: 'falhou', fim: Date.now(), erro: e.message })
+    return falhar(p, e.message)
   }
 }
 // o carrossel precisa do Edge para virar PNG e PDF; algumas IAs (ex.: ChatGPT/Codex) rodam numa caixa que não abre o Edge,
@@ -357,11 +440,20 @@ function rascunho(pasta, sim) { const f = path.join(pasta, 'post.json'), j = ler
 // agenda (se o pedido tem horário) e avisa com o que foi gasto
 function concluir(x) {
   const pl = x.plano
+  if (x.revisao) {
+    salvar({ ...x, estado: 'pronto', fim: Date.now() })
+    return avisarH(true, x.titulo, `${x.resposta || 'Mudei o que você pediu.'}${x.segurar ? `\nA conferência ainda achou: ${x.segurar}` : ''}\nGasto: ${resumoUso(x)}.`, `${x.post.kind}:${x.post.id}`, { revisto: true })
+  }
   let quando = pl.quando && new Date(pl.quando).getTime() > Date.now() + 20 * 60000 ? pl.quando : null
   if (!quando && x.repeticao && pl.horaPublicar) { const [h, m] = pl.horaPublicar.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0); if (d.getTime() > Date.now() + 30 * 60000) quando = d.toISOString() }
-  if (quando) { try { H.agendar(x.post.kind, x.post.id, quando); x.agendado = quando } catch { } }
+  const rep = x.repeticao && repeticoes().find(r => r.id === x.repeticao)
+  let sozinho = null   // repetição com `auto`: o Vynco confere e aprova, sem esperar a pessoa
+  if (rep && rep.auto) {
+    try { if (x.segurar) throw new Error(x.segurar); quando = H.aprovarRepeticao(x.post.kind, x.post.id, { formato: pl.formato, hora: pl.horaPublicar }); x.agendado = quando; sozinho = 'aprovado sozinho: para vetar, tire da agenda' }
+    catch (e) { quando = null; sozinho = `não aprovei sozinho: ${e.message}` }
+  } else if (quando) { try { H.agendar(x.post.kind, x.post.id, quando); x.agendado = quando } catch { } }
   salvar({ ...x, estado: 'pronto', fim: Date.now() })
-  avisarH(true, x.titulo || x.texto, `Pronto em Revisar${quando ? `, agendado para ${new Date(quando).toLocaleString('pt-BR', { weekday: 'long', hour: '2-digit', minute: '2-digit' })} (só sai se você aprovar)` : ''}. Gasto: ${resumoUso(x)}.`, `${x.post.kind}:${x.post.id}`)
+  avisarH(!(rep && rep.auto && !quando), x.titulo || x.texto, `Pronto em Revisar${quando ? `, agendado para ${new Date(quando).toLocaleString('pt-BR', { weekday: 'long', hour: '2-digit', minute: '2-digit' })} (${sozinho || 'só sai se você aprovar'})` : sozinho ? ` (${sozinho})` : ''}. Gasto: ${resumoUso(x)}.`, `${x.post.kind}:${x.post.id}`)
 }
 const mil = n => n >= 1000 ? `${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: n >= 1e5 ? 0 : 1 })} mil` : String(n)
 // "claude-opus-5-5" → "Opus 5.5"
@@ -371,10 +463,11 @@ function resumoUso(x) {
   const u = x.uso || {}, l = []
   if (u.entender) l.push(linhaUso('entender', u.entender, u.entender.ia))
   if (u.escrever) l.push(linhaUso('escrever', u.escrever, u.escrever.ia))
+  if (u.conferir) l.push(linhaUso('conferir', u.conferir, u.conferir.ia))
   if (x.magnific) l.push(`Magnific 1 ${x.magnific.op === 'video' ? 'vídeo' : 'imagem'}${x.magnific.estimativa && x.magnific.estimativa.valor != null ? ` (~€${x.magnific.estimativa.valor})` : ''}`)
   return l.join(' · ') || 'nada'
 }
-const avisarH = (ok, titulo, texto, chave) => { try { H.avisar && H.avisar({ ok, titulo: `Pedido: ${String(titulo).slice(0, 60)}`, texto, chave }) } catch { } }
+const avisarH = (ok, titulo, texto, chave, mais) => { try { H.avisar && H.avisar({ ok, titulo: `Pedido: ${String(titulo).slice(0, 60)}`, texto, chave, ...mais }) } catch { } }
 
 // o Magnific termina por conta própria: quando o arquivo chega, vai para a pasta do post
 let VIGIA = null
@@ -429,7 +522,7 @@ function mudarRep(id, { ativo, apagar: tirar } = {}) {
 function ligar(h) {
   H = h
   const l = todos(); let mudou = false
-  for (const p of l) if (p.estado === 'entendendo' || p.estado === 'fazendo') { p.estado = 'falhou'; p.erro = 'O Vynco fechou no meio. Peça de novo.'; mudou = true }
+  for (const p of l) if (p.estado === 'entendendo' || p.estado === 'fazendo') { p.estado = 'falhou'; p.erro = 'O Vynco fechou no meio. Peça de novo.'; mudou = true; if (p.revisao && voltarAntes(p)) avisarH(false, p.titulo, 'O Vynco fechou enquanto eu mudava o post, e ele ficou como estava. Peça de novo.') }
   if (mudou) gravar(ARQ(), l)
   if (l.some(p => p.estado === 'esperando-midia')) vigiar()
 }
@@ -441,4 +534,4 @@ function estado() {
   return { pedidos: l, repeticoes: reps, formatos: FORMATOS, ia: ag ? { principal: AG.AGENTES[ag].nome, barata: AG.nomeBarato(ag) } : null }
 }
 
-module.exports = { exportarCarrossel, ligar, entender, ajustar, confirmar, cancelar, apagar, estado, rodarRepeticoes, mudarRep, conferir, limpar, FORMATOS }
+module.exports = { revisar, mexendo, soTexto, exportarCarrossel, ligar, entender, ajustar, confirmar, cancelar, apagar, estado, rodarRepeticoes, mudarRep, conferir, limpar, FORMATOS }

@@ -15,6 +15,7 @@ const fs = require('fs')
 const path = require('path')
 const C = require('../config.js')
 const contas = require('./contas.js')
+const J = require('../json.js')
 
 const IMG = /\.(png|jpe?g|gif)$/i, DOC = /\.(pdf|pptx?|docx?)$/i, VID = /\.mp4$/i
 const LIMITE = 3000   // caracteres do texto de um post
@@ -130,6 +131,8 @@ async function publicar(p, { conta, confirmar = false, soEnviar = false, aviso }
   const resumo = { autor: tok.nome, formato: p.formato, arquivos: p.arquivos.map(f => path.basename(f)), caracteres: p.legenda.length, alt: p.alts.filter(Boolean).length, artigo: p.artigo || undefined, inicio: p.legenda.slice(0, 120) }
   if (!confirmar && !soEnviar) return { ensaio: true, ...resumo }
 
+  // sem o registro não dá para saber o que já saiu nem anotar este: para antes de mandar qualquer coisa
+  if (confirmar) historico()
   const L = cliente(tok)
   const enviados = []
   let content
@@ -151,8 +154,10 @@ async function publicar(p, { conta, confirmar = false, soEnviar = false, aviso }
   })
   if (!r.ok) throw await L.erro('posts', r)
   const id = r.headers.get('x-restli-id'), link = `https://www.linkedin.com/feed/update/${id}/`
-  registrar({ quando: new Date().toISOString(), imagem: p.registro, formato: p.formato, arquivos: resumo.arquivos, post: id, link, autor: tok.author, nome: tok.nome, texto: p.legenda.slice(0, 280), midias: enviados })
-  return { ok: true, post: id, link, formato: p.formato }
+  // daqui em diante o post já está no ar: falha ao anotar é aviso, nunca "não publiquei"
+  let semRegistro
+  for (let k = 0; k < 5; k++) try { registrar({ quando: new Date().toISOString(), imagem: p.registro, formato: p.formato, arquivos: resumo.arquivos, post: id, link, autor: tok.author, nome: tok.nome, texto: p.legenda.slice(0, 280), midias: enviados }); semRegistro = undefined; break } catch (e) { semRegistro = e.message; await new Promise(r => setTimeout(r, 400)) }
+  return { ok: true, post: id, link, formato: p.formato, ...(semRegistro ? { semRegistro } : {}) }
 }
 
 // ---------------------------------------------------------------- histórico local (a API não deixa ler os próprios posts sem aprovação)
@@ -160,10 +165,10 @@ async function publicar(p, { conta, confirmar = false, soEnviar = false, aviso }
 function registrar(linha) {
   const lista = historico()
   lista.push(linha)
-  fs.mkdirSync(path.dirname(C.PUBLICADOS), { recursive: true })
-  const tmp = C.PUBLICADOS + '.tmp'
-  fs.writeFileSync(tmp, JSON.stringify(lista, null, 2), 'utf8'); fs.renameSync(tmp, C.PUBLICADOS)
+  if (fs.existsSync(C.PUBLICADOS)) fs.copyFileSync(C.PUBLICADOS, C.PUBLICADOS + '.bak')
+  J.gravar(C.PUBLICADOS, lista)
 }
-function historico() { try { return JSON.parse(fs.readFileSync(C.PUBLICADOS, 'utf8')) } catch { return [] } }
+// lança erro se o arquivo estiver quebrado: tratar como vazio publicaria tudo de novo e apagaria o histórico
+const historico = () => J.lerCerto(C.PUBLICADOS, [])
 
-module.exports = { montar, validar, publicar, historico, commentary, LIMITE }
+module.exports = { montar, validar, publicar, registrar, historico, commentary, LIMITE }

@@ -7,7 +7,7 @@ const fs = require('fs')
 const path = require('path')
 const C = require('./config.js')
 const M = require('./midia.js')
-const { montar, LIMITE } = require('./linkedin/publicar.js')
+const { montar, historico, LIMITE } = require('./linkedin/publicar.js')
 
 const AV = C.ws('avulsos'), LIXEIRA = C.ws('lixeira', 'avulsos')
 const ID = /^[a-z0-9][a-z0-9-]{0,60}$/
@@ -24,7 +24,7 @@ function slug(t) {
   while (fs.existsSync(path.join(AV, id))) id = `${s}-${k++}`
   return id
 }
-function publicado(id) { try { return JSON.parse(fs.readFileSync(C.PUBLICADOS, 'utf8')).some(p => p.imagem === id) } catch { return false } }
+const publicado = id => historico().some(p => p.imagem === id)
 
 function carregar(id) {
   if (!ID.test(id || '')) throw new Error('post inválido')
@@ -34,7 +34,7 @@ function carregar(id) {
   const midias = nomes.map(n => ({ arquivo: `avulsos/${id}/${n}`, nome: semOrdem(n), tipo: M.tipoDe(n), alt: (() => { try { return fs.readFileSync(path.join(dir, n.replace(/\.[^.]+$/, '.alt.txt')), 'utf8').trim() } catch { return '' } })() }))
   let formato = 'texto'; try { formato = montar(dir).formato } catch { }
   const link = lerJSON(path.join(dir, 'link.json'))
-  return { id, titulo: meta.titulo || id, legenda: (() => { try { return fs.readFileSync(path.join(dir, 'legenda.txt'), 'utf8') } catch { return '' } })(), midias, artigo: link ? { url: link.url, titulo: link.titulo, descricao: link.descricao || '' } : null, formato, rascunho: !!meta.rascunho, aprovado: fs.existsSync(okDe(id)), publicado: publicado(id), criado: meta.criado, atualizado: meta.atualizado }
+  return { id, titulo: meta.titulo || id, legenda: (() => { try { return fs.readFileSync(path.join(dir, 'legenda.txt'), 'utf8') } catch { return '' } })(), midias, artigo: link ? { url: link.url, titulo: link.titulo, descricao: link.descricao || '' } : null, formato, rascunho: !!meta.rascunho, aprovado: fs.existsSync(okDe(id)), publicado: (() => { try { return publicado(id) } catch { return false } })(), criado: meta.criado, atualizado: meta.atualizado }
 }
 
 // confere a combinação de mídias antes de gravar (as regras do LinkedIn para um post)
